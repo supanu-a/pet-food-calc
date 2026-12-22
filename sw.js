@@ -1,10 +1,10 @@
 /* 사료·간식 계산기 — service worker (오프라인 앱 셸 캐시)
- * - 앱 셸(index.html, styles.css, app.js, i18n, manifest, 아이콘)은 캐시 우선.
+ * - 앱 셸(index.html, styles.css, app.js, i18n, fonts, manifest, 아이콘)은 캐시 우선.
  * - 페이지 이동(navigation)은 네트워크 우선, 오프라인이면 캐시된 index.html.
  * - 모든 경로는 상대경로라 GitHub Pages 하위 경로(/pet-food-calc/)와
  *   Cloudflare Pages 루트(/)에서 모두 동작한다.
  */
-const CACHE_NAME = 'pet-food-calc-shell-1';
+const CACHE_NAME = 'pet-food-calc-v2-farmersdog';
 
 const PRECACHE = [
   './',
@@ -15,6 +15,11 @@ const PRECACHE = [
   './i18n/ko.json',
   './i18n/en.json',
   './i18n/ja.json',
+  './fonts/PretendardVariable.woff2',
+  './fonts/DMSans-400-latin.woff2',
+  './fonts/DMSans-500-latin.woff2',
+  './fonts/DMSans-600-latin.woff2',
+  './fonts/DMSans-700-latin.woff2',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-192.png',

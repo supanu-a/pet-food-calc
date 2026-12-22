@@ -1,5 +1,6 @@
 /* 사료·간식 계산기 — app.js
  * 개봉 후 소진일 · 남는 양 · 버림 반영 실제 단가 비교 (A vs B)
+ * 2스텝 UI: 입력(1 / 2) → 확인 → 결과(2 / 2) → 다시 입력.
  * 상태는 브라우저 안에서만 계산되며 서버로 전송되지 않는다.
  */
 (() => {
@@ -16,6 +17,7 @@
   const DAY_MS = 86400000;
   const WASTE_EPS = 0.05; // g — 이보다 적게 남으면 완식으로 본다
   const STORAGE_LANG = 'pfc.lang';
+  const STORAGE_INPUTS = 'pfc.inputs';
   const NAME_MAX = 40;
   const LOAD_ERROR_FALLBACK = '페이지를 불러오지 못했습니다. 새로고침해 주세요.';
 
@@ -81,9 +83,17 @@
     bCur: $('#bCur'),
     cardA: $('#cardA'),
     cardB: $('#cardB'),
+    aWho: $('#aWho'),
+    bWho: $('#bWho'),
     aBadges: $('#aBadges'),
     bBadges: $('#bBadges'),
+    aLine: $('#aLine'),
+    bLine: $('#bLine'),
+    aDetailName: $('#aDetailName'),
+    bDetailName: $('#bDetailName'),
     verdictBar: $('#verdictBar'),
+    resultLabel: $('#resultLabel'),
+    resultBig: $('#resultBig'),
     verdictMain: $('#verdictMain'),
     verdictReason: $('#verdictReason'),
     copyBtn: $('#copyLinkBtn'),
@@ -92,6 +102,12 @@
     legalBody: $('#legalBody'),
     legalClose: $('#legalClose'),
     toast: $('#toast'),
+    stepInput: $('#stepInput'),
+    stepResult: $('#stepResult'),
+    stepTag: $('#stepTag'),
+    amountForm: $('#amountForm'),
+    confirmBtn: $('#confirmBtn'),
+    backBtn: $('#backBtn'),
   };
 
   /* ---------- 유틸 ---------- */
@@ -334,20 +350,28 @@
 
   function syncDatePlaceholders() {
     [els.open, els.expiry].forEach((input) => {
-      const wrap = input.closest('.date-wrap');
+      const wrap = input && input.closest('.date-wrap');
       if (wrap) wrap.classList.toggle('has-value', !!input.value);
     });
   }
 
-  function renderCard(key, card, res) {
+  function renderResultCard(key, card, res) {
+    const letter = key === 'a' ? 'A' : 'B';
     const cardEl = key === 'a' ? els.cardA : els.cardB;
     const badgesEl = key === 'a' ? els.aBadges : els.bBadges;
+    const lineEl = key === 'a' ? els.aLine : els.bLine;
+    const whoEl = key === 'a' ? els.aWho : els.bWho;
+    const nameEl = key === 'a' ? els.aDetailName : els.bDetailName;
     const prefix = key + '';
     badgesEl.textContent = '';
-    cardEl.classList.remove('is-winner');
+    cardEl.classList.remove('is-winner', 'is-loser', 'is-off');
+    whoEl.textContent = getT('rcard.who', { letter });
+    if (nameEl) nameEl.textContent = String(state[key].name || '').trim();
 
     if (!card.valid) {
       const inv = getT('card.invalid');
+      cardEl.classList.add('is-off');
+      lineEl.textContent = inv;
       setText(prefix + 'ShowPer', inv);
       setText(prefix + 'Days', inv);
       setText(prefix + 'Finish', '');
@@ -357,44 +381,65 @@
       return;
     }
 
-    const unit = unitShort();
     const hasWaste = card.leftoverG > WASTE_EPS;
-    setText(prefix + 'ShowPer', fmtMoney(toDisplayPerUnit(card.displayPer100)));
+    const trueText = fmtMoney(toDisplayPerUnit(card.truePer100));
+    const showText = fmtMoney(toDisplayPerUnit(card.displayPer100));
+    const leftText = getT('rcard.left', { w: fmtWeight(card.leftoverG) });
+    const finishText = getT('card.finished');
+
+    setText(prefix + 'ShowPer', showText);
     setText(prefix + 'Days', getT('card.daysUnit', { n: fmtNum(card.consumptionDays, 0) }));
     setText(prefix + 'Finish', getT('card.finishOn', { date: fmtDate(card.finishMs) }));
-    setText(prefix + 'Left', hasWaste ? fmtWeight(card.leftoverG) : getT('card.finished'));
-    setText(prefix + 'True', fmtMoney(toDisplayPerUnit(card.truePer100)));
+    setText(prefix + 'Left', hasWaste ? fmtWeight(card.leftoverG) : finishText);
+    setText(prefix + 'True', trueText);
     setText(prefix + 'Daily', fmtMoney(card.dailyCost));
 
     const v = res.verdict;
     let role = 'none';
-    if (v.kind === 'a' || v.kind === 'b') {
-      role = v.kind === key ? 'winner' : 'loser';
-    } else if (v.kind === 'tie') {
-      role = 'tie';
-    }
+    if (v.kind === 'a' || v.kind === 'b') role = v.kind === key ? 'winner' : 'loser';
+    else if (v.kind === 'tie') role = 'tie';
+
+    const showLine = getT('rcard.showTrue', { show: showText, real: trueText });
 
     if (role === 'winner') {
       cardEl.classList.add('is-winner');
-      const text = hasWaste
-        ? getT('badge.winnerLeft', { unit, w: fmtWeight(card.leftoverG) })
-        : getT('badge.winnerFinish', { unit });
-      badgesEl.appendChild(makeBadge(text, 'badge-win'));
-    } else if (role === 'tie') {
-      badgesEl.appendChild(makeBadge(getT('badge.tie'), 'badge-tie'));
-      if (hasWaste) badgesEl.appendChild(makeBadge(getT('badge.warnLeft', { w: fmtWeight(card.leftoverG) }), 'badge-warn'));
+      if (hasWaste) {
+        badgesEl.appendChild(makeBadge(leftText, 'badge-on-green'));
+        lineEl.textContent = leftText + ' · ' + trueText;
+      } else {
+        lineEl.textContent = finishText + ' · ' + trueText;
+      }
     } else if (role === 'loser') {
-      if (hasWaste) badgesEl.appendChild(makeBadge(getT('badge.warnLeft', { w: fmtWeight(card.leftoverG) }), 'badge-warn'));
-      else badgesEl.appendChild(makeBadge(getT('badge.okFinish'), 'badge-ok'));
+      cardEl.classList.add('is-loser');
+      if (hasWaste) badgesEl.appendChild(makeBadge(leftText, 'badge-carrot'));
+      else badgesEl.appendChild(makeBadge(finishText, 'badge-soft'));
+      lineEl.textContent = showLine;
+    } else if (role === 'tie') {
+      cardEl.classList.add('is-tie');
+      badgesEl.appendChild(makeBadge(getT('badge.tie'), 'badge-soft'));
+      if (hasWaste) badgesEl.appendChild(makeBadge(leftText, 'badge-carrot'));
+      lineEl.textContent = showLine;
+    } else {
+      cardEl.classList.add('is-off');
+      lineEl.textContent = showLine;
     }
   }
 
   function renderVerdict(res) {
     const v = res.verdict;
     const unit = unitShort();
+    const big = els.resultBig;
+    big.classList.remove('big-word');
+    els.verdictBar.dataset.state = 'win';
+
     if (v.kind === 'invalid') {
       els.verdictBar.dataset.state = 'invalid';
-      els.verdictMain.textContent = getT('verdict.invalid');
+      els.resultLabel.hidden = true;
+      els.resultLabel.textContent = '';
+      big.classList.add('big-word');
+      big.textContent = getT('verdict.invalid');
+      els.verdictMain.hidden = true;
+      els.verdictMain.textContent = '';
       if (v.reasonKey) {
         els.verdictReason.textContent = getT(v.reasonKey, v.reasonVars || {});
         els.verdictReason.hidden = false;
@@ -404,21 +449,31 @@
       }
       return;
     }
+
+    els.resultLabel.hidden = false;
     if (v.kind === 'tie') {
       els.verdictBar.dataset.state = 'tie';
+      els.resultLabel.textContent = getT('result.per', { letter: 'A · B', unit });
+      big.textContent = fmtMoney(toDisplayPerUnit(res.cards.a.truePer100));
+      els.verdictMain.hidden = false;
       els.verdictMain.textContent = getT('verdict.tie', { unit });
       els.verdictReason.hidden = true;
       els.verdictReason.textContent = '';
       return;
     }
+
+    const winner = v.kind === 'a' ? 'a' : 'b';
+    const letter = winner.toUpperCase();
+    const loser = winner === 'a' ? 'B' : 'A';
     els.verdictBar.dataset.state = 'win';
-    const letter = v.kind === 'a' ? 'A' : 'B';
-    const name = String(state[v.kind].name || '').trim();
-    const diff = toDisplayPerUnit(v.diff);
-    const vars = { letter, name, unit, diff: fmtMoney(diff) };
-    els.verdictMain.textContent = name
-      ? getT('verdict.winner', vars)
-      : getT('verdict.winnerNoName', vars);
+    els.resultLabel.textContent = getT('result.per', { letter, unit });
+    big.textContent = fmtMoney(toDisplayPerUnit(res.cards[winner].truePer100));
+    els.verdictMain.hidden = false;
+    els.verdictMain.textContent = getT('verdict.diff', {
+      loser,
+      unit,
+      diff: fmtMoney(toDisplayPerUnit(v.diff)),
+    });
     els.verdictReason.hidden = true;
     els.verdictReason.textContent = '';
   }
@@ -463,7 +518,31 @@
     });
   }
 
-  function render() {
+  function autosizeOne(el) {
+    if (!el) return;
+    const len = Math.max(1, String(el.value || '').length);
+    el.style.width = (len + 0.35) + 'ch';
+  }
+
+  function autosizeTrow() {
+    autosizeOne(els.daily);
+    autosizeOne(els.keep);
+  }
+
+  function fitBig() {
+    const el = els.resultBig;
+    if (!el || els.stepResult.hidden) return;
+    el.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(el).fontSize) || 54;
+    let guard = 0;
+    while (el.scrollWidth > el.clientWidth + 1 && size > 24 && guard < 40) {
+      size -= 2;
+      el.style.fontSize = size + 'px';
+      guard += 1;
+    }
+  }
+
+  function render(opts) {
     const res = compute();
     syncDatePlaceholders();
     const showKey = state.unitSystem === 'imperial' ? 'card.showPerLb' : 'card.showPer100';
@@ -483,11 +562,14 @@
     $('#aUnitGroup').setAttribute('aria-label', getT('card.unitAria', { letter: 'A' }));
     $('#bUnitGroup').setAttribute('aria-label', getT('card.unitAria', { letter: 'B' }));
 
-    renderCard('a', res.cards.a, res);
-    renderCard('b', res.cards.b, res);
+    renderResultCard('a', res.cards.a, res);
+    renderResultCard('b', res.cards.b, res);
     renderVerdict(res);
     renderChips();
+    autosizeTrow();
+    if (!els.stepResult.hidden) fitBig();
     syncUrl();
+    if (!opts || opts.persist !== false) persistInputs();
   }
 
   function syncInputs() {
@@ -502,6 +584,75 @@
     els.bn.value = state.b.name;
     els.bv.value = capacityInputValue(state.b);
     els.bp.value = fmtPriceInput(state.b.price);
+    autosizeTrow();
+  }
+
+  /* ---------- 스텝 전환 ---------- */
+  function setStep(step) {
+    const isResult = step === 'result';
+    els.stepInput.hidden = isResult;
+    els.stepResult.hidden = !isResult;
+    els.stepTag.textContent = isResult ? '2 / 2' : '1 / 2';
+    document.body.dataset.step = isResult ? 'result' : 'input';
+    if (isResult) {
+      render({ persist: false });
+      fitBig();
+      try { els.stepResult.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+    }
+    try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
+  }
+
+  /* ---------- 입력값 localStorage ---------- */
+  function persistInputs() {
+    try {
+      localStorage.setItem(STORAGE_INPUTS, JSON.stringify({
+        unitSystem: state.unitSystem,
+        pet: state.pet,
+        daily: Number.isFinite(state.daily) ? state.daily : null,
+        keep: Number.isFinite(state.keep) ? state.keep : null,
+        open: state.open,
+        expiry: state.expiry,
+        preset: state.preset,
+        a: {
+          name: state.a.name,
+          grams: Number.isFinite(state.a.grams) ? state.a.grams : null,
+          price: Number.isFinite(state.a.price) ? state.a.price : null,
+          unit: state.a.unit,
+        },
+        b: {
+          name: state.b.name,
+          grams: Number.isFinite(state.b.grams) ? state.b.grams : null,
+          price: Number.isFinite(state.b.price) ? state.b.price : null,
+          unit: state.b.unit,
+        },
+      }));
+    } catch (e) { /* 저장소 차단 시 무시 */ }
+  }
+
+  function restoreInputs() {
+    let raw = null;
+    try { raw = localStorage.getItem(STORAGE_INPUTS); } catch (e) { raw = null; }
+    if (!raw) return false;
+    let d;
+    try { d = JSON.parse(raw); } catch (e) { return false; }
+    if (!d || typeof d !== 'object') return false;
+    if (d.unitSystem === 'metric' || d.unitSystem === 'imperial') state.unitSystem = d.unitSystem;
+    if (d.pet === 'dog' || d.pet === 'cat') state.pet = d.pet;
+    if (Number.isFinite(d.daily) && d.daily > 0) state.daily = d.daily;
+    if (Number.isFinite(d.keep) && d.keep >= 1) state.keep = d.keep;
+    if (typeof d.open === 'string' && parseYMD(d.open) !== null) state.open = d.open;
+    if (typeof d.expiry === 'string' && (d.expiry === '' || parseYMD(d.expiry) !== null)) state.expiry = d.expiry;
+    const allowed = state.unitSystem === 'imperial' ? ['lb', 'oz'] : ['kg', 'g'];
+    for (const k of ['a', 'b']) {
+      const s = d[k];
+      if (!s || typeof s !== 'object') continue;
+      if (typeof s.name === 'string') state[k].name = s.name.slice(0, NAME_MAX);
+      if (Number.isFinite(s.grams) && s.grams > 0) state[k].grams = s.grams;
+      if (Number.isFinite(s.price) && s.price >= 0) state[k].price = s.price;
+      state[k].unit = allowed.includes(s.unit) ? s.unit : bestUnit(state[k].grams, state.unitSystem);
+    }
+    state.preset = (typeof d.preset === 'string' && PRESETS[d.preset]) ? d.preset : detectPreset();
+    return true;
   }
 
   /* ---------- 다국어 ---------- */
@@ -577,7 +728,7 @@
     applyStaticTexts();
     renderLegal();
     syncInputs();
-    render();
+    render({ persist: false });
   }
 
   function persistLang(lang) {
@@ -838,14 +989,22 @@
       });
     });
 
+    els.amountForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      setStep('result');
+    });
+    els.backBtn.addEventListener('click', () => setStep('input'));
+
     els.daily.addEventListener('input', () => {
       state.daily = parseNumber(els.daily.value);
       state.preset = null;
+      autosizeOne(els.daily);
       render();
     });
     els.keep.addEventListener('input', () => {
       state.keep = parseNumber(els.keep.value);
       state.preset = null;
+      autosizeOne(els.keep);
       render();
     });
     els.open.addEventListener('input', () => {
@@ -952,14 +1111,21 @@
     state.b = { name: getT('names.dogDryB'), grams: 3000, price: 32000, unit: 'kg' };
     state.preset = 'dogDry';
 
+    restoreInputs();
     applyQueryState(qs);
     wireEvents();
     applyStaticTexts();
     renderLegal();
     syncInputs();
-    render();
+    render({ persist: false });
+    setStep('input');
     window.PetCalc.ready = true;
     registerSw();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (!els.stepResult.hidden) fitBig();
+      }).catch(() => { /* noop */ });
+    }
   }
 
   /* ---------- 공개 API (검증용) ---------- */

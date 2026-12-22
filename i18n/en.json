@@ -21,6 +21,18 @@
   "langAria": "Language",
   "step1": "Feeding basics",
   "step2": "A vs B",
+  "more": {
+    "settings": "More settings",
+    "details": "Details"
+  },
+  "cta": {
+    "confirm": "Check"
+  },
+  "back": "Edit inputs",
+  "name": {
+    "a": "A name (optional)",
+    "b": "B name (optional)"
+  },
   "pet": {
     "label": "Pet",
     "dog": "Dog",
@@ -42,6 +54,7 @@
     "label": "Opened on"
   },
   "keep": {
+    "short": "Days after opening",
     "label": "Recommended use period",
     "unit": "days"
   },
@@ -75,6 +88,14 @@
     "metric": "100g",
     "imperial": "lb"
   },
+  "result": {
+    "per": "{letter} · per {unit}"
+  },
+  "rcard": {
+    "who": "Option {letter}",
+    "left": "{w} left",
+    "showTrue": "Listed {show} → true {real}"
+  },
   "badge": {
     "winnerFinish": "Cheaper per {unit} · finished in time",
     "winnerLeft": "Cheaper per {unit} · {w} left",
@@ -83,6 +104,7 @@
     "okFinish": "Finished in time"
   },
   "verdict": {
+    "diff": "{diff} cheaper per {unit} than {loser}",
     "winner": "{letter} · {name} is {diff} cheaper per {unit}",
     "winnerNoName": "{letter} is {diff} cheaper per {unit}",
     "tie": "Both come out to the same price per {unit}",
@@ -103,7 +125,7 @@
   "legal": {
     "close": "Close",
     "privacyTitle": "Privacy Policy",
-    "privacyBody": "This tool has no sign-up or login, and does not send or store the amounts, prices, or dates you enter on any server. All calculations happen inside your browser.\nYour browser's local storage (localStorage) remembers your language and unit settings; this value is never sent to a server.\nIf ads (such as Google AdSense) are shown in the future, third-party ad providers may use cookies. You can block or delete cookies in your browser settings.",
+    "privacyBody": "This tool has no sign-up or login, and does not send or store the amounts, prices, or dates you enter on any server. All calculations happen inside your browser.\nYour browser's local storage (localStorage) remembers your language, unit, and last inputs; these values are never sent to a server.\nIf ads (such as Google AdSense) are shown in the future, third-party ad providers may use cookies. You can block or delete cookies in your browser settings.",
     "termsTitle": "Terms of Use",
     "termsBody": "This tool is a reference service that estimates unit prices and days to finish for pet food and treats. It does not guarantee that results are accurate or complete.\nActual feeding amounts and storage life should be judged by the product packaging and your veterinarian's guidance. The operator is not liable for any loss arising from use of this tool.\nThe service may change or be discontinued without notice.",
     "contactTitle": "Contact",

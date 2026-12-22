@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""사료·간식 계산기 — 자동 검증 12개 (Playwright, Python)
+"""사료·간식 계산기 — 자동 검증 13개 (Playwright, Python)
+(Farmer's Dog 리디자인 · 2스텝 입력 → 확인 → 결과)
 
 실행:
     python3 work/pet-food-calc/tests/verify.py
@@ -9,7 +10,7 @@
 - 스크린샷은 기본으로 downloads/pet-food-calc/screenshots/ 에 저장한다(SCREENSHOT_DIR 환경변수로 변경 가능).
 - 결과 요약은 stdout, 상세는 tests/last-run.json 에 남긴다.
 - 검증 범위:
-  ① 기본 시나리오(150g·45일 → 유효 6,750g, A 실제 ₩1,319·5.25kg 남음, B ₩1,067 → B 승)
+  ① 기본 시나리오(150g·45일 → B 승) + 2스텝 첫 화면(Step 1) 위생
   ② 하루 급여량 0g/빈칸 → 계산 불가 (NaN/Infinity 없음)
   ③ 유통기한 과거·당일·단축(10일) → 계산 불가 및 유효 소비량 반영
   ④ 카드 용량 단위 토글(g/kg)·쉼표 가격
@@ -19,15 +20,15 @@
   ⑧ 조건 링크 복사·URL 복원·잘못된 파라미터 방어
   ⑨ AI 티/내부 문구 비노출·법적 고지 모달·i18n 키 무결성
   ⑩ PWA(manifest·아이콘·서비스 워커·캐시)·Cloudflare 준비 파일
-  ⑪ 모바일 390 / 데스크톱 1280 레이아웃·가로 스크롤 0·콘솔 오류 0·스크린샷 4장
+  ⑪ 레이아웃(390×844 / 1280×800, Step 1·Step 2)·가로/세로 넘침 0·₩ 글리프·스크린샷 4장
   ⑫ 경계값(동률·0원·카드별 계산 불가·거대 수치·오늘 날짜 파라미터)
+  ⑬ 2스텝 전환(확인 → 결과 → 다시 입력)·접이식·입력값 localStorage 복원
 """
 from __future__ import annotations
 
 import functools
 import http.server
 import json
-import math
 import os
 import re
 import socketserver
@@ -52,6 +53,13 @@ KST = timezone(timedelta(hours=9))
 LB = 453.59237
 OZ = 28.349523125
 PER_LB_FACTOR = LB / 100.0
+CACHE_NAME = 'pet-food-calc-v2-farmersdog'
+SHOT_NAMES = [
+    'farmersdog-mobile-step1.png',
+    'farmersdog-mobile-step2.png',
+    'farmersdog-desktop-step1.png',
+    'farmersdog-desktop-step2.png',
+]
 
 
 def _ensure_chrome_libs() -> str | None:
@@ -114,8 +122,8 @@ def usd(v) -> str:
     return '$' + f'{half_up(v, 2):,.2f}'
 
 
-def jpy_num(v) -> str:
-    return f'{int(half_up(v, 0)):,}'
+def jpy(v) -> str:
+    return '￥' + f'{int(half_up(v, 0)):,}'
 
 
 def png_size(data: bytes):
@@ -205,9 +213,11 @@ def open_page(browser, viewport=None, today=TODAY, locale='ko-KR', query='', url
     page_errors = []
     console_errors = []
     requests = []
+    failed_requests = []
     page.on('pageerror', lambda e: page_errors.append(str(e)))
     page.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
     page.on('request', lambda r: requests.append(r.url))
+    page.on('requestfailed', lambda r: failed_requests.append(r.url))
     ctx.route('https://**', lambda route: route.abort())
     ctx.route('http://**', lambda route: route.abort() if '127.0.0.1' not in route.request.url else route.continue_())
     if url is None:
@@ -219,7 +229,11 @@ def open_page(browser, viewport=None, today=TODAY, locale='ko-KR', query='', url
         url = f'{BASE}/' + ('?' + '&'.join(parts) if parts else '')
     page.goto(url, wait_until='load')
     wait_ready(page)
-    return {'ctx': ctx, 'page': page, 'page_errors': page_errors, 'console_errors': console_errors, 'requests': requests, 'url': url}
+    return {
+        'ctx': ctx, 'page': page, 'page_errors': page_errors,
+        'console_errors': console_errors, 'requests': requests,
+        'failed_requests': failed_requests, 'url': url,
+    }
 
 
 def wait_ready(page):
@@ -235,7 +249,7 @@ def comp(page):
 
 
 def txt(page, sel):
-    return page.locator(sel).inner_text().strip()
+    return page.locator(sel).first.inner_text().strip()
 
 
 def body_text(page):
@@ -261,14 +275,49 @@ def click_unit(page, card: str, unit: str):
     page.click(f'#{card}UnitGroup .seg-btn[data-unit="{unit}"]')
 
 
+def ensure_step1(page):
+    if page.locator('#stepResult').is_visible():
+        page.click('#backBtn')
+        page.wait_for_function('document.getElementById("stepInput").hidden === false')
+
+
+def show_result(page):
+    if page.locator('#stepInput').is_visible():
+        page.click('#confirmBtn')
+        page.wait_for_function('document.getElementById("stepResult").hidden === false')
+        page.wait_for_timeout(60)
+
+
+def open_folds(page):
+    page.evaluate("document.querySelectorAll('details').forEach(d => { d.open = true; })")
+    page.wait_for_timeout(40)
+
+
+def close_folds(page):
+    page.evaluate("document.querySelectorAll('details').forEach(d => { d.open = false; })")
+
+
+def open_settings(page):
+    ensure_step1(page)
+    page.evaluate("document.getElementById('moreSettings').open = true")
+    page.wait_for_timeout(40)
+
+
 def assert_default_ko(c, page, label='default'):
+    show_result(page)
+    open_folds(page)
+    c.eq(f'{label}: 결과 라벨 B · 100g당', txt(page, '#resultLabel'), 'B · 100g당')
+    c.eq(f'{label}: 초대형 숫자 ₩1,067', txt(page, '#resultBig'), won(32000 / 3000 * 100))
+    c.eq(f'{label}: 한 줄 비교', txt(page, '#verdictMain'), 'A보다 100g당 ₩252 더 저렴')
+    c.eq(f'{label}: 카드 A 배지 5.25kg 남음', txt(page, '#aBadges'), '5.25kg 남음')
+    c.eq(f'{label}: 카드 A 줄', txt(page, '#aLine'), '표시 ₩742 → 실제 ₩1,319')
+    c.eq(f'{label}: 카드 B 배지 없음', txt(page, '#bBadges'), '')
+    c.eq(f'{label}: 카드 B 줄', txt(page, '#bLine'), '기한 내 완식 · ₩1,067')
     c.eq(f'{label}: 화면 표시 100g당 A ₩742', txt(page, '#aShowPer'), won(89000 / 12000 * 100))
     c.eq(f'{label}: 화면 실제 100g당 A ₩1,319', txt(page, '#aTrue'), won(89000 / 6750 * 100))
     c.eq(f'{label}: 화면 남는 양 A 5.25kg', txt(page, '#aLeft'), '5.25kg')
-    c.eq(f'{label}: 화면 진짜 단가 B ₩1,067', txt(page, '#bTrue'), won(32000 / 3000 * 100))
-    c.eq(f'{label}: 화면 승자 배지 B', txt(page, '#bBadges'), '실제 100g당 더 저렴 · 기한 내 완식')
-    c.eq(f'{label}: 화면 경고 배지 A', txt(page, '#aBadges'), '기한 내 5.25kg 남음 · 소포장 유리')
-    c.contains(f'{label}: 판정 B 승', txt(page, '#verdictMain'), 'B · 소포장 3kg이 실제 100g당 ₩252 더 저렴')
+    c.eq(f'{label}: 화면 실제 100g당 B ₩1,067', txt(page, '#bTrue'), won(32000 / 3000 * 100))
+    c.eq(f'{label}: 화면 B 남는 양 기한 내 완식', txt(page, '#bLeft'), '기한 내 완식')
 
 
 DEFAULT_STATE = {
@@ -281,7 +330,7 @@ DEFAULT_STATE = {
 
 
 # ---------------------------------------------------------------------------
-# ① 기본 시나리오 — 150g·45일 → 유효 6,750g, A 실제 ₩1,319·5.25kg 남음, B 승
+# ① 기본 시나리오 + Step 1 위생
 # ---------------------------------------------------------------------------
 def t1(browser, c, shots):
     h = open_page(browser)
@@ -298,6 +347,27 @@ def t1(browser, c, shots):
         c.eq('기본 B 용량 3,000g', s['b']['grams'], 3000)
         c.eq('기본 B 가격 32,000', s['b']['price'], 32000)
         c.eq('기본 B 단위 kg', s['b']['unit'], 'kg')
+
+        # --- Step 1 (1 / 2) 입력 화면 ---
+        c.eq('처음엔 Step 1 입력 화면', page.locator('#stepInput').is_visible(), True)
+        c.eq('처음엔 Step 2 결과 숨김', page.locator('#stepResult').is_hidden(), True)
+        c.eq('단계 표시 1 / 2', txt(page, '#stepTag'), '1 / 2')
+        c.eq('body data-step input', page.evaluate('document.body.dataset.step'), 'input')
+        c.eq('확인 버튼 보임', page.locator('#confirmBtn').is_visible(), True)
+        c.eq('확인 버튼 문구', txt(page, '#confirmBtn'), '확인')
+        c.eq('세부 설정 접힘', page.evaluate("document.getElementById('moreSettings').open"), False)
+        c.eq('결과 자세히 접힘', page.evaluate("document.getElementById('detailFold').open"), False)
+
+        step1_text = body_text(page)
+        for must in ['하루 급여량', '개봉 후 소진기한', '용량', '가격', '확인']:
+            c.contains(f'Step 1 핵심 라벨 "{must}"', step1_text, must)
+        for hidden_txt in [
+            '보관 일수는 일반 권장치', '단순 참고용 계산입니다', '비공식 독립 도구',
+            '종류별 프리셋', '조건 링크 복사', '개봉 후 소진일과 버려지는 양까지',
+            '자동으로', '입력하면', '눌러서', 'JSON', 'json', 'v2', 'v1',
+        ]:
+            c.not_contains(f'Step 1에 부연/내부 문구 "{hidden_txt}" 없음', step1_text, hidden_txt)
+        c.eq('sr-only H1 존재', txt(page, '#pageTitle'), '대용량이 진짜 싼가?')
 
         c.eq('입력: 하루 급여량 150', page.locator('#daily').input_value(), '150')
         c.eq('입력: 권장 소비기한 45', page.locator('#keepDays').input_value(), '45')
@@ -333,6 +403,40 @@ def t1(browser, c, shots):
         c.eq('계산: 승자 B', r['verdict']['winner'], 'B')
         c.close('계산: 100g당 차이 251.85', r['verdict']['diff'], (89000 / 6750 - 32000 / 3000) * 100, 1e-6)
 
+        # Step 1에서 확인을 누르기 전에는 결과가 계산만 되어 있고 화면에는 보이지 않음
+        c.eq('확인 전 결과 숨김', page.locator('#stepResult').is_hidden(), True)
+
+        # --- 확인 → Step 2 (2 / 2) 결과 화면 ---
+        page.click('#confirmBtn')
+        page.wait_for_function('document.getElementById("stepResult").hidden === false')
+        page.wait_for_timeout(80)
+        c.eq('확인 후 Step 1 숨김', page.locator('#stepInput').is_hidden(), True)
+        c.eq('확인 후 Step 2 표시', page.locator('#stepResult').is_visible(), True)
+        c.eq('단계 표시 2 / 2', txt(page, '#stepTag'), '2 / 2')
+        c.eq('body data-step result', page.evaluate('document.body.dataset.step'), 'result')
+        c.eq('Step 2 처음엔 자세히 접힘', page.evaluate("document.getElementById('detailFold').open"), False)
+        c.eq('판정 상태 win', page.locator('#verdictBar').get_attribute('data-state'), 'win')
+
+        step2_text = body_text(page)
+        for must in ['2 / 2', 'B · 100g당', '₩1,067', 'A보다 100g당 ₩252 더 저렴', '5.25kg 남음',
+                     '표시 ₩742 → 실제 ₩1,319', 'B안', '기한 내 완식 · ₩1,067', '자세히 보기', '다시 입력']:
+            c.contains(f'Step 2 첫 화면 "{must}"', step2_text, must)
+        for hidden_txt in ['하루 식비', '단순 참고용 계산입니다', '조건 링크 복사', '예상 소진일']:
+            c.not_contains(f'Step 2 접힌 상세에 "{hidden_txt}" 숨김', step2_text, hidden_txt)
+
+        c.eq('카드 A 줄', txt(page, '#aLine'), '표시 ₩742 → 실제 ₩1,319')
+        c.eq('카드 A 배지', txt(page, '#aBadges'), '5.25kg 남음')
+        c.eq('카드 A 배지 클래스 carrot', 'badge-carrot' in (page.locator('#aBadges .badge').get_attribute('class') or ''), True)
+        c.eq('카드 B 줄', txt(page, '#bLine'), '기한 내 완식 · ₩1,067')
+        c.eq('카드 B 배지 없음', page.locator('#bBadges .badge').count(), 0)
+        c.eq('승자 카드 B 강조', 'is-winner' in (page.locator('#cardB').get_attribute('class') or ''), True)
+        c.eq('패자 카드 A 비강조', 'is-winner' in (page.locator('#cardA').get_attribute('class') or ''), False)
+        c.eq('패자 카드 A 표시', 'is-loser' in (page.locator('#cardA').get_attribute('class') or ''), True)
+
+        # 자세히 보기 펼침 → 상세 지표
+        open_folds(page)
+        c.eq('상세 A 이름', txt(page, '#aDetailName'), '대용량 12kg')
+        c.eq('상세 B 이름', txt(page, '#bDetailName'), '소포장 3kg')
         c.eq('화면 A: 표시 100g당 ₩742', txt(page, '#aShowPer'), '₩742')
         c.eq('화면 A: 예상 소진일 80일', txt(page, '#aDays'), '80일')
         c.contains('화면 A: 소진일 2027년 3월 12일', txt(page, '#aFinish'), '2027년 3월 12일')
@@ -346,17 +450,20 @@ def t1(browser, c, shots):
         c.eq('화면 B: 남는 양 없음 → 기한 내 완식', txt(page, '#bLeft'), '기한 내 완식')
         c.eq('화면 B: 실제 100g당 ₩1,067', txt(page, '#bTrue'), '₩1,067')
         c.eq('화면 B: 하루 식비 ₩1,600', txt(page, '#bDaily'), '₩1,600')
+        c.eq('자세히: 조건 링크 복사 버튼', txt(page, '#copyLinkBtn'), '조건 링크 복사')
+        c.contains('자세히: 면책1', txt(page, '.disclaimers p >> nth=0'), '단순 참고용 계산입니다')
+        c.contains('자세히: 면책2', txt(page, '.disclaimers p >> nth=1'), '입력값은 서버로 전송되지 않습니다')
 
-        c.eq('판정 문구', txt(page, '#verdictMain'), 'B · 소포장 3kg이 실제 100g당 ₩252 더 저렴')
-        c.eq('판정 상태 win', page.locator('#verdictBar').get_attribute('data-state'), 'win')
-        c.eq('승자 카드 B 강조', 'is-winner' in (page.locator('#cardB').get_attribute('class') or ''), True)
-        c.eq('패자 카드 A 비강조', 'is-winner' in (page.locator('#cardA').get_attribute('class') or ''), False)
-        c.eq('승자 배지 B', txt(page, '#bBadges'), '실제 100g당 더 저렴 · 기한 내 완식')
-        c.eq('경고 배지 A', txt(page, '#aBadges'), '기한 내 5.25kg 남음 · 소포장 유리')
-        c.eq('A 카드 배지 1개', page.locator('#aBadges .badge').count(), 1)
-        c.eq('B 카드 배지 1개', page.locator('#bBadges .badge').count(), 1)
+        page.click('#backBtn')
+        page.wait_for_function('document.getElementById("stepInput").hidden === false')
+        c.eq('다시 입력 → Step 1 복귀', page.locator('#stepInput').is_visible(), True)
+        c.eq('다시 입력 → 단계 표시 1 / 2', txt(page, '#stepTag'), '1 / 2')
+        c.eq('다시 입력 → 입력값 A 가격 유지', page.locator('#aPrice').input_value(), '89,000')
+        c.eq('다시 입력 → 입력값 유지', st(page), DEFAULT_STATE)
 
-        no_bad_numbers(c, page, '기본')
+        no_bad_numbers(c, page, '기본(Step 1)')
+        show_result(page)
+        no_bad_numbers(c, page, '기본(Step 2)')
         c.eq('페이지 예외 0', h['page_errors'], [])
         c.eq('콘솔 오류 0', h['console_errors'], [])
     finally:
@@ -372,38 +479,55 @@ def t2(browser, c, shots):
     try:
         assert_default_ko(c, page, '초기')
         for raw, label in [('0', '0g'), ('', '빈칸'), ('abc', '문자'), ('-5', '음수')]:
+            ensure_step1(page)
             page.fill('#daily', raw)
+            show_result(page)
+            open_folds(page)
             r = comp(page)
             c.eq(f'{label}: 기본 조건 무효', r['baseValid'], False)
             c.contains(f'{label}: 오류 사유 daily', ','.join(r['errors']), 'daily')
             c.eq(f'{label}: 판정 종류 invalid', r['verdict']['kind'], 'invalid')
-            c.eq(f'{label}: 판정 문구 계산 불가', txt(page, '#verdictMain'), '계산 불가')
-            c.eq(f'{label}: 사유 하루 급여량 0g', txt(page, '#verdictReason'), '하루 급여량 0g')
             c.eq(f'{label}: 판정 상태 invalid', page.locator('#verdictBar').get_attribute('data-state'), 'invalid')
+            c.eq(f'{label}: 큰 글씨 계산 불가', txt(page, '#resultBig'), '계산 불가')
+            c.eq(f'{label}: 결과 라벨 숨김', page.locator('#resultLabel').is_hidden(), True)
+            c.eq(f'{label}: 한 줄 비교 숨김', page.locator('#verdictMain').is_hidden(), True)
+            c.eq(f'{label}: 사유 하루 급여량 0g', txt(page, '#verdictReason'), '하루 급여량 0g')
+            c.eq(f'{label}: 카드 A 줄 계산 불가', txt(page, '#aLine'), '계산 불가')
+            c.eq(f'{label}: 카드 B 줄 계산 불가', txt(page, '#bLine'), '계산 불가')
             for sel in ['#aShowPer', '#aDays', '#aLeft', '#aTrue', '#aDaily', '#bShowPer', '#bDays', '#bLeft', '#bTrue', '#bDaily']:
                 c.eq(f'{label}: {sel} 계산 불가', txt(page, sel), '계산 불가')
-            c.eq(f'{label}: A 배지 없음', txt(page, '#aBadges') if page.locator('#aBadges').evaluate('e => e.textContent') else '', '')
-            c.eq(f'{label}: B 배지 없음', txt(page, '#bBadges') if page.locator('#bBadges').evaluate('e => e.textContent') else '', '')
-            c.eq(f'{label}: A 승자 강조 없음', 'is-winner' in (page.locator('#cardA').get_attribute('class') or ''), False)
+            c.eq(f'{label}: A 배지 없음', txt(page, '#aBadges'), '')
+            c.eq(f'{label}: B 배지 없음', txt(page, '#bBadges'), '')
+            c.eq(f'{label}: 승자 강조 없음', page.locator('.rcard.is-winner').count(), 0)
             no_bad_numbers(c, page, label)
 
+        ensure_step1(page)
         page.fill('#daily', '150')
         assert_default_ko(c, page, '복원 후')
 
         # 권장 소비기한 0/빈칸
+        ensure_step1(page)
         page.fill('#keepDays', '0')
-        c.eq('기한 0일: 계산 불가', txt(page, '#verdictMain'), '계산 불가')
+        show_result(page)
+        c.eq('기한 0일: 계산 불가', txt(page, '#resultBig'), '계산 불가')
         c.eq('기한 0일: 사유', txt(page, '#verdictReason'), '권장 소비기한 0일')
+        ensure_step1(page)
         page.fill('#keepDays', '')
-        c.eq('기한 빈칸: 계산 불가', txt(page, '#verdictMain'), '계산 불가')
+        show_result(page)
+        c.eq('기한 빈칸: 계산 불가', txt(page, '#resultBig'), '계산 불가')
+        ensure_step1(page)
         page.fill('#keepDays', '45')
         assert_default_ko(c, page, '기한 복원 후')
 
-        # 개봉일 비우기
+        # 개봉일 비우기 (세부 설정 접이식 안)
+        open_settings(page)
         page.fill('#openDate', '')
-        c.eq('개봉일 없음: 계산 불가', txt(page, '#verdictMain'), '계산 불가')
+        show_result(page)
+        open_folds(page)
+        c.eq('개봉일 없음: 계산 불가', txt(page, '#resultBig'), '계산 불가')
         c.eq('개봉일 없음: 사유', txt(page, '#verdictReason'), '개봉일 없음')
         c.eq('개봉일 없음: A 실제 단가 계산 불가', txt(page, '#aTrue'), '계산 불가')
+        open_settings(page)
         page.fill('#openDate', TODAY)
         assert_default_ko(c, page, '개봉일 복원 후')
         c.eq('페이지 예외 0', h['page_errors'], [])
@@ -419,20 +543,26 @@ def t3(browser, c, shots):
     h = open_page(browser)
     page = h['page']
     try:
+        open_settings(page)
         page.fill('#expiryDate', '2026-12-21')
+        show_result(page)
+        open_folds(page)
         r = comp(page)
         c.eq('과거 유통기한: 무효', r['baseValid'], False)
         c.contains('과거 유통기한: 오류 expiry', ','.join(r['errors']), 'expiry')
-        c.eq('과거 유통기한: 판정 계산 불가', txt(page, '#verdictMain'), '계산 불가')
+        c.eq('과거 유통기한: 판정 계산 불가', txt(page, '#resultBig'), '계산 불가')
         c.eq('과거 유통기한: 사유', txt(page, '#verdictReason'), '유통기한이 개봉일 이후가 아님')
         c.eq('과거 유통기한: A 실제 단가 계산 불가', txt(page, '#aTrue'), '계산 불가')
         c.eq('과거 유통기한: B 실제 단가 계산 불가', txt(page, '#bTrue'), '계산 불가')
         no_bad_numbers(c, page, '과거 유통기한')
 
+        open_settings(page)
         page.fill('#expiryDate', '2026-12-22')
-        c.eq('당일 유통기한: 계산 불가', txt(page, '#verdictMain'), '계산 불가')
+        show_result(page)
+        c.eq('당일 유통기한: 계산 불가', txt(page, '#resultBig'), '계산 불가')
         c.eq('당일 유통기한: 사유', txt(page, '#verdictReason'), '유통기한이 개봉일 이후가 아님')
 
+        open_settings(page)
         page.fill('#expiryDate', '2027-01-01')  # 개봉일 +10일
         r = comp(page)
         c.eq('10일 유통기한: 유효', r['baseValid'], True)
@@ -450,6 +580,15 @@ def t3(browser, c, shots):
         c.eq('B 과금 일수 10일', b['days'], 10)
         c.close('B 하루 식비 3,200', b['dailyCost'], 3200, 1e-6)
 
+        show_result(page)
+        open_folds(page)
+        c.eq('결과 라벨 B · 100g당', txt(page, '#resultLabel'), 'B · 100g당')
+        c.eq('초대형 숫자 ₩2,133', txt(page, '#resultBig'), won(32000 / 1500 * 100))
+        c.eq('판정 차이 ₩3,800', txt(page, '#verdictMain'), 'A보다 100g당 ₩3,800 더 저렴')
+        c.eq('카드 A 표시', txt(page, '#aLine'), '표시 ₩742 → 실제 ₩5,933')
+        c.eq('카드 A 경고 배지 10.5kg 남음', txt(page, '#aBadges'), '10.5kg 남음')
+        c.eq('카드 B 승자(남는 양 표기)', txt(page, '#bLine'), '1.5kg 남음 · ₩2,133')
+        c.eq('카드 B 남음 배지', txt(page, '#bBadges'), '1.5kg 남음')
         c.eq('화면 A 표시 100g당 그대로 ₩742', txt(page, '#aShowPer'), '₩742')
         c.eq('화면 A 실제 ₩5,933', txt(page, '#aTrue'), won(89000 / 1500 * 100))
         c.eq('화면 A 남는 양 10.5kg', txt(page, '#aLeft'), '10.5kg')
@@ -457,11 +596,9 @@ def t3(browser, c, shots):
         c.eq('화면 B 실제 ₩2,133', txt(page, '#bTrue'), won(32000 / 1500 * 100))
         c.eq('화면 B 남는 양 1.5kg', txt(page, '#bLeft'), '1.5kg')
         c.eq('화면 B 하루 식비 ₩3,200', txt(page, '#bDaily'), '₩3,200')
-        c.eq('판정 차이 ₩3,800', txt(page, '#verdictMain'), 'B · 소포장 3kg이 실제 100g당 ₩3,800 더 저렴')
-        c.eq('승자 배지 B(남는 양 표기)', txt(page, '#bBadges'), '실제 100g당 더 저렴 · 남는 양 1.5kg')
-        c.eq('경고 배지 A', txt(page, '#aBadges'), '기한 내 10.5kg 남음 · 소포장 유리')
         c.eq('승자 카드 B', 'is-winner' in (page.locator('#cardB').get_attribute('class') or ''), True)
 
+        open_settings(page)
         page.fill('#expiryDate', '')
         assert_default_ko(c, page, '유통기한 비운 뒤')
         c.eq('페이지 예외 0', h['page_errors'], [])
@@ -477,40 +614,51 @@ def t4(browser, c, shots):
     h = open_page(browser)
     page = h['page']
     try:
+        ensure_step1(page)
         c.eq('A 기본 단위 kg 활성', page.locator('#aUnitGroup .seg-btn.active').inner_text(), 'kg')
         click_unit(page, 'a', 'g')
         c.eq('A g 전환: 입력값 12000', page.locator('#aValue').input_value(), '12000')
         c.eq('A g 전환: 상태 단위 g', st(page)['a']['unit'], 'g')
         c.eq('A g 전환: 상태 용량 12000g', st(page)['a']['grams'], 12000)
         c.eq('A g 전환: 활성 버튼 g', page.locator('#aUnitGroup .seg-btn.active').inner_text(), 'g')
+        c.contains('A g 전환: 주소 동기화 au=g', page.url, 'au=g')
+        show_result(page)
+        open_folds(page)
         c.eq('A g 전환: 실제 단가 유지', txt(page, '#aTrue'), '₩1,319')
         c.eq('A g 전환: 남는 양 유지', txt(page, '#aLeft'), '5.25kg')
-        c.contains('A g 전환: 주소 동기화 au=g', page.url, 'au=g')
 
+        ensure_step1(page)
         click_unit(page, 'a', 'kg')
         c.eq('A kg 복귀: 입력값 12', page.locator('#aValue').input_value(), '12')
         c.eq('A kg 복귀: 상태 단위 kg', st(page)['a']['unit'], 'kg')
 
         page.fill('#aValue', '12.5')
         r = comp(page)
-        c.eq('A 12.5kg: 12,500g', r['cards']['a']['effectiveG'], 6750)
-        c.eq('A 12.5kg: 상태 12,500g', st(page)['a']['grams'], 12500)
-        c.eq('A 12.5kg: 소진일 84일', txt(page, '#aDays'), '84일')
+        c.eq('A 12.5kg: 12,500g', st(page)['a']['grams'], 12500)
+        c.eq('A 12.5kg: 유효 소비량 6,750g', r['cards']['a']['effectiveG'], 6750)
+        c.eq('A 12.5kg: 소진일 84일', r['cards']['a']['consumptionDays'], 84)
         c.eq('A 12.5kg: 소진일 2027-03-16', r['cards']['a']['finishDate'], '2027-03-16')
-        c.contains('A 12.5kg: 화면 소진일', txt(page, '#aFinish'), '2027년 3월 16일')
+        show_result(page)
+        open_folds(page)
+        c.eq('A 12.5kg: 화면 소진일 84일', txt(page, '#aDays'), '84일')
+        c.contains('A 12.5kg: 화면 소진일 날짜', txt(page, '#aFinish'), '2027년 3월 16일')
         c.eq('A 12.5kg: 남는 양 5.75kg', txt(page, '#aLeft'), '5.75kg')
         c.eq('A 12.5kg: 실제 단가 그대로 ₩1,319', txt(page, '#aTrue'), '₩1,319')
         c.eq('A 12.5kg: 하루 식비 그대로 ₩1,978', txt(page, '#aDaily'), '₩1,978')
 
+        ensure_step1(page)
         page.fill('#aPrice', '95000')
         c.eq('A 가격 95,000: 상태', st(page)['a']['price'], 95000)
-        c.eq('A 가격 95,000: 표시 100g당 ₩760', txt(page, '#aShowPer'), won(95000 / 12500 * 100))
-        c.eq('A 가격 95,000: 실제 100g당 ₩1,407', txt(page, '#aTrue'), won(95000 / 6750 * 100))
         page.locator('#aPrice').blur()
         c.eq('A 가격 blur 후 쉼표 표기', page.locator('#aPrice').input_value(), '95,000')
         page.fill('#aPrice', '95,000')
         c.eq('쉼표 포함 가격 파싱', st(page)['a']['price'], 95000)
+        show_result(page)
+        open_folds(page)
+        c.eq('A 가격 95,000: 표시 100g당 ₩760', txt(page, '#aShowPer'), won(95000 / 12500 * 100))
+        c.eq('A 가격 95,000: 실제 100g당 ₩1,407', txt(page, '#aTrue'), won(95000 / 6750 * 100))
 
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="dogDry"]')
         c.eq('프리셋 초기화: A 용량 12', page.locator('#aValue').input_value(), '12')
         c.eq('프리셋 초기화: A 가격 89,000', page.locator('#aPrice').input_value(), '89,000')
@@ -528,6 +676,7 @@ def t5(browser, c, shots):
     h = open_page(browser)
     page = h['page']
     try:
+        ensure_step1(page)
         page.click('#unitImperial')
         s = st(page)
         c.eq('단위 체계 imperial', s['unitSystem'], 'imperial')
@@ -538,49 +687,61 @@ def t5(browser, c, shots):
         c.eq('A 상태 용량은 12,000g 유지', s['a']['grams'], 12000)
         c.eq('A 단위 버튼 lb 활성', page.locator('#aUnitGroup .seg-btn.active').inner_text(), 'lb')
         c.eq('A 단위 버튼 라벨 lb/oz', [t.strip() for t in page.locator('#aUnitGroup .seg-btn').all_inner_texts()], ['lb', 'oz'])
-        c.eq('라벨 표시 1lb당', txt(page, '#cardA .lbl-show-per'), '표시 1lb당')
-        c.eq('라벨 실제 1lb당', txt(page, '#cardA .lbl-true-per'), '실제 1lb당')
-        c.eq('라벨 B 실제 1lb당', txt(page, '#cardB .lbl-true-per'), '실제 1lb당')
-        c.eq('하루 급여량은 g 유지(라벨)', txt(page, '#conditions .daily-block .field-label'), '하루 급여량')
         c.eq('하루 급여량 값 유지', page.locator('#daily').input_value(), '150')
-        c.eq('하루 급여량 단위 g', txt(page, '#conditions .daily-block .suffix'), 'g')
+        c.eq('하루 급여량 단위 g 유지', txt(page, '#stepInput .trow .tsuffix'), 'g')
 
+        show_result(page)
+        open_folds(page)
+        c.eq('라벨 표시 1lb당', txt(page, '.detail-card .lbl-show-per'), '표시 1lb당')
+        c.eq('라벨 실제 1lb당', txt(page, '.detail-card .lbl-true-per'), '실제 1lb당')
+        c.eq('결과 라벨 B · lb당', txt(page, '#resultLabel'), 'B · lb당')
         c.eq('A 표시 1lb당 ₩3,364', txt(page, '#aShowPer'), won(89000 / 12000 * 100 * PER_LB_FACTOR))
         c.eq('A 실제 1lb당 ₩5,981', txt(page, '#aTrue'), won(89000 / 6750 * 100 * PER_LB_FACTOR))
         c.eq('B 실제 1lb당 ₩4,838', txt(page, '#bTrue'), won(32000 / 3000 * 100 * PER_LB_FACTOR))
         c.eq('A 남는 양 11.57lb', txt(page, '#aLeft'), '11.57lb')
         c.eq('A 소진일 80일 유지', txt(page, '#aDays'), '80일')
-        c.eq('판정 차이 ₩1,142 per lb', txt(page, '#verdictMain'), 'B · 소포장 3kg이 실제 lb당 ₩1,142 더 저렴')
-        c.eq('승자 배지 B lb 기준', txt(page, '#bBadges'), '실제 lb당 더 저렴 · 기한 내 완식')
-        c.eq('경고 배지 A lb 기준', txt(page, '#aBadges'), '기한 내 11.57lb 남음 · 소포장 유리')
+        c.eq('판정 차이 ₩1,142 per lb', txt(page, '#verdictMain'), 'A보다 lb당 ₩1,142 더 저렴')
+        c.eq('카드 A 경고 배지 11.57lb 남음', txt(page, '#aBadges'), '11.57lb 남음')
+        c.eq('카드 B 승자 줄 lb 기준', txt(page, '#bLine'), '기한 내 완식 · ₩4,838')
 
         # 카드 단위 lb → oz
+        ensure_step1(page)
         click_unit(page, 'a', 'oz')
         c.eq('A oz 전환: 입력 423.29', page.locator('#aValue').input_value(), '423.29')
         c.eq('A oz 전환: 상태 단위 oz', st(page)['a']['unit'], 'oz')
         c.eq('A oz 전환: 용량 12,000g 유지', st(page)['a']['grams'], 12000)
+        show_result(page)
+        open_folds(page)
         c.eq('A oz 전환: 실제 단가 유지', txt(page, '#aTrue'), won(89000 / 6750 * 100 * PER_LB_FACTOR))
 
+        ensure_step1(page)
         page.fill('#aValue', '400')  # 400 oz = 11,339.81g
         grams = 400 * OZ
         r = comp(page)
         c.close('A 400oz: 그램 환산', st(page)['a']['grams'], grams, 1e-4)
         c.eq('A 400oz: 소진일 76일', r['cards']['a']['consumptionDays'], 76)
+        show_result(page)
+        open_folds(page)
         c.eq('A 400oz: 화면 소진일 76일', txt(page, '#aDays'), '76일')
         c.eq('A 400oz: 남는 양 10.12lb', txt(page, '#aLeft'), f'{half_up((grams - 6750) / LB, 2):,}lb')
         c.eq('A 400oz: 실제 단가 유지', txt(page, '#aTrue'), won(89000 / 6750 * 100 * PER_LB_FACTOR))
 
         # 미터법 복귀
+        ensure_step1(page)
         page.click('#unitMetric')
         s = st(page)
         c.eq('미터법 복귀: 체계 metric', s['unitSystem'], 'metric')
         c.eq('미터법 복귀: A 단위 kg', s['a']['unit'], 'kg')
         c.eq('미터법 복귀: A 입력 11.34', page.locator('#aValue').input_value(), '11.34')
-        c.eq('미터법 복귀: 라벨 표시 100g당', txt(page, '#cardA .lbl-show-per'), '표시 100g당')
-        c.eq('미터법 복귀: 라벨 실제 100g당', txt(page, '#cardA .lbl-true-per'), '실제 100g당')
-        c.eq('미터법 복귀: 남는 양 4.59kg', txt(page, '#aLeft'), f'{half_up((grams - 6750) / 1000, 2):,}kg')
         c.contains('주소 동기화 u=metric', page.url, 'u=metric')
+        show_result(page)
+        open_folds(page)
+        c.eq('미터법 복귀: 라벨 표시 100g당', txt(page, '.detail-card .lbl-show-per'), '표시 100g당')
+        c.eq('미터법 복귀: 라벨 실제 100g당', txt(page, '.detail-card .lbl-true-per'), '실제 100g당')
+        c.eq('미터법 복귀: 남는 양 4.59kg', txt(page, '#aLeft'), f'{half_up((grams - 6750) / 1000, 2):,}kg')
+        c.eq('미터법 복귀: 판정', txt(page, '#verdictMain'), 'A보다 100g당 ₩252 더 저렴')
 
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="dogDry"]')
         assert_default_ko(c, page, '프리셋 복귀')
         c.eq('페이지 예외 0', h['page_errors'], [])
@@ -598,59 +759,77 @@ def t6(browser, c, shots):
     try:
         page.click('.lang-btn[data-lang="en"]')
         page.wait_for_function('document.documentElement.lang === "en"')
-        page.wait_for_timeout(120)
+        page.wait_for_timeout(150)
         c.eq('EN: html lang', page.evaluate('document.documentElement.lang'), 'en')
         c.contains('EN: title', page.title(), 'Pet Food Calculator')
         c.eq('EN: 브랜드', txt(page, '.brand-name'), 'Pet Food Calculator')
-        c.eq('EN: H1', txt(page, '.hero h1'), 'Is the big bag really cheaper?')
-        c.contains('EN: 단계1', txt(page, '#condTitle'), 'Feeding basics')
+        c.eq('EN: H1', txt(page, '#pageTitle'), 'Is the big bag really cheaper?')
+        c.eq('EN: Step 1 급여량 라벨', txt(page, '#stepInput .trow .tlbl'), 'Daily amount')
+        c.eq('EN: Step 1 확인 버튼', txt(page, '#confirmBtn'), 'Check')
+        c.eq('EN: Step 1 세부 설정', txt(page, '#moreSettings > summary'), 'More settings')
         c.eq('EN: 이름 A 치환', page.locator('#aName').input_value(), 'Large 12kg')
         c.eq('EN: 이름 B 치환', page.locator('#bName').input_value(), 'Small 3kg')
         c.eq('EN: 통화 접두 ₩→$', txt(page, '#aCur'), '$')
+        c.eq('EN: localStorage 기억', page.evaluate('localStorage.getItem("pfc.lang")'), 'en')
+
+        show_result(page)
+        open_folds(page)
+        c.eq('EN: 결과 라벨', txt(page, '#resultLabel'), 'B · per 100g')
+        c.eq('EN: 큰 숫자 $1,066.67', txt(page, '#resultBig'), usd(32000 / 3000 * 100))
+        c.eq('EN: 한 줄 비교', txt(page, '#verdictMain'), '$251.85 cheaper per 100g than A')
+        c.eq('EN: A 배지', txt(page, '#aBadges'), '5.25kg left')
+        c.eq('EN: A 줄', txt(page, '#aLine'), 'Listed $741.67 → true $1,318.52')
+        c.eq('EN: B 줄', txt(page, '#bLine'), 'Finished in time · $1,066.67')
         c.eq('EN: A 표시 $741.67', txt(page, '#aShowPer'), usd(89000 / 12000 * 100))
         c.eq('EN: A 실제 $1,318.52', txt(page, '#aTrue'), usd(89000 / 6750 * 100))
         c.eq('EN: B 실제 $1,066.67', txt(page, '#bTrue'), usd(32000 / 3000 * 100))
         c.eq('EN: A 하루 식비 $1,977.78', txt(page, '#aDaily'), usd(89000 / 45))
-        c.eq('EN: 판정', txt(page, '#verdictMain'), 'B · Small 3kg is $251.85 cheaper per 100g')
-        c.eq('EN: 승자 배지', txt(page, '#bBadges'), 'Cheaper per 100g · finished in time')
-        c.eq('EN: 경고 배지', txt(page, '#aBadges'), '5.25kg left after expiry · smaller bag better')
         c.eq('EN: 복사 버튼', txt(page, '#copyLinkBtn'), 'Copy link')
-        c.eq('EN: 푸터 면책1', txt(page, '.footer-inner p >> nth=0'), 'For reference only. Storage life and feeding amounts should follow the product label and your vet\'s guidance.')
+        c.eq('EN: 면책1', txt(page, '.disclaimers p >> nth=0'), "For reference only. Storage life and feeding amounts should follow the product label and your vet's guidance.")
+        c.eq('EN: 면책2', txt(page, '.disclaimers p >> nth=1'), 'Unofficial independent tool · nothing you enter is sent to a server.')
         c.contains('EN: lang 버튼 EN 활성', page.locator('.lang-btn.active').inner_text(), 'EN')
-        c.eq('EN: localStorage 기억', page.evaluate('localStorage.getItem("pfc.lang")'), 'en')
         en_text = body_text(page)
-        for ko in ['기본 급여 조건', '조건 링크 복사', '실제 100g당', '개봉 후 권장 소비기한', '대용량 12kg', '소포장 3kg']:
+        for ko in ['하루 급여량', '개봉 후 소진기한', '조건 링크 복사', '실제 100g당', '대용량 12kg', '소포장 3kg', 'A보다']:
             c.not_contains(f'EN: 한국어 잔존 없음 ({ko})', en_text, ko)
 
         page.reload(wait_until='load')
         wait_ready(page)
         c.eq('EN: 새로고침 후 언어 유지', page.evaluate('document.documentElement.lang'), 'en')
-        c.eq('EN: 새로고침 후 H1', txt(page, '.hero h1'), 'Is the big bag really cheaper?')
+        c.eq('EN: 새로고침 후 H1', txt(page, '#pageTitle'), 'Is the big bag really cheaper?')
         c.eq('EN: 새로고침 후 이름 유지', page.locator('#aName').input_value(), 'Large 12kg')
+        c.eq('EN: 새로고침 후 Step 1부터', txt(page, '#stepTag'), '1 / 2')
 
         page.click('.lang-btn[data-lang="ja"]')
         page.wait_for_function('document.documentElement.lang === "ja"')
-        page.wait_for_timeout(120)
+        page.wait_for_timeout(150)
         c.eq('JA: html lang', page.evaluate('document.documentElement.lang'), 'ja')
         c.eq('JA: 브랜드', txt(page, '.brand-name'), 'ペットフード計算機')
-        c.eq('JA: H1', txt(page, '.hero h1'), '大容量は本当に安い？')
+        c.eq('JA: H1', txt(page, '#pageTitle'), '大容量は本当に安い？')
         c.eq('JA: 이름 A 치환', page.locator('#aName').input_value(), '大容量 12kg')
         c.eq('JA: 이름 B 치환', page.locator('#bName').input_value(), '小分け 3kg')
-        c.eq('JA: A 표시 단가 숫자 742', re.sub(r'[^0-9,]', '', txt(page, '#aShowPer')), '742')
-        c.check('JA: 통화 기호 ¥/￥', txt(page, '#aShowPer')[0] in ('¥', '￥') and '₩' not in txt(page, '#aShowPer'), txt(page, '#aShowPer'))
-        c.check('JA: A 실제 단가 숫자 1,319', '1,319' in txt(page, '#aTrue'), txt(page, '#aTrue'))
-        c.eq('JA: 판정', txt(page, '#verdictMain'), 'B・小分け 3kgの方が実質100gあたり￥' + jpy_num(89000 / 6750 * 100 - 32000 / 3000 * 100) + '安い')
-        c.eq('JA: 승자 배지', txt(page, '#bBadges'), '実質100gあたりが安い・期限内に完食')
-        c.eq('JA: 경고 배지', txt(page, '#aBadges'), '期限内に5.25kg残る・小分けが有利')
         c.eq('JA: localStorage 기억', page.evaluate('localStorage.getItem("pfc.lang")'), 'ja')
+
+        show_result(page)
+        open_folds(page)
+        c.eq('JA: 결과 라벨', txt(page, '#resultLabel'), 'B・100gあたり')
+        c.eq('JA: 큰 숫자', txt(page, '#resultBig'), jpy(32000 / 3000 * 100))
+        c.eq('JA: 한 줄 비교', txt(page, '#verdictMain'), 'Aより100gあたり￥252安い')
+        c.eq('JA: A 배지', txt(page, '#aBadges'), '5.25kg残り')
+        c.eq('JA: A 줄', txt(page, '#aLine'), '表示 ￥742 → 実質 ￥1,319')
+        c.check('JA: 통화 기호 ¥/￥', txt(page, '#aShowPer')[0] in ('¥', '￥') and '₩' not in txt(page, '#aShowPer'), txt(page, '#aShowPer'))
+        c.eq('JA: A 표시 단가', txt(page, '#aShowPer'), jpy(89000 / 12000 * 100))
+        c.eq('JA: A 실제 단가', txt(page, '#aTrue'), jpy(89000 / 6750 * 100))
+        c.eq('JA: B 실제 단가', txt(page, '#bTrue'), jpy(32000 / 3000 * 100))
+        c.eq('JA: B 줄', txt(page, '#bLine'), '期限内に完食 · ￥1,067')
         ja_text = body_text(page)
-        for ko in ['기본 급여 조건', '대용량 12kg', '소포장 3kg']:
+        for ko in ['하루 급여량', '대용량 12kg', '소포장 3kg']:
             c.not_contains(f'JA: 한국어 잔존 없음 ({ko})', ja_text, ko)
 
+        ensure_step1(page)
         page.click('.lang-btn[data-lang="ko"]')
         page.wait_for_function('document.documentElement.lang === "ko"')
-        page.wait_for_timeout(120)
-        c.eq('KO 복귀: H1', txt(page, '.hero h1'), '대용량이 진짜 싼가?')
+        page.wait_for_timeout(150)
+        c.eq('KO 복귀: H1', txt(page, '#pageTitle'), '대용량이 진짜 싼가?')
         c.eq('KO 복귀: 이름 A', page.locator('#aName').input_value(), '대용량 12kg')
         c.eq('KO 복귀: 통화 ₩', txt(page, '#aCur'), '₩')
         c.eq('KO 복귀: localStorage', page.evaluate('localStorage.getItem("pfc.lang")'), 'ko')
@@ -668,7 +847,7 @@ def t6(browser, c, shots):
         pg = hh['page']
         try:
             c.eq(f'자동 감지 {locale}: lang', pg.evaluate('document.documentElement.lang'), expect_lang)
-            c.eq(f'자동 감지 {locale}: H1', txt(pg, '.hero h1'), expect_h1)
+            c.eq(f'자동 감지 {locale}: H1', txt(pg, '#pageTitle'), expect_h1)
             c.eq(f'자동 감지 {locale}: 오류 없음', hh['page_errors'], [])
         finally:
             hh['ctx'].close()
@@ -689,25 +868,34 @@ def t7(browser, c, shots):
     page = h['page']
     try:
         # 고양이 칩 → 권장 보관 일수 60일
+        open_settings(page)
         page.click('#petChips .chip[data-pet="cat"]')
         c.eq('고양이 칩: pet cat', st(page)['pet'], 'cat')
         c.eq('고양이 칩: 기한 60일', page.locator('#keepDays').input_value(), '60')
-        c.eq('고양이 칩: 활성', page.locator('#petChips .chip.active, #petChips .chip.on').inner_text(), '고양이')
+        c.eq('고양이 칩: 활성', page.locator('#petChips .chip.on').inner_text(), '고양이')
         r = comp(page)
         c.eq('고양이 칩: 유효일 60일', r['validDays'], 60)
-        c.eq('고양이 칩: A 남는 양 3kg(12,000−9,000)', txt(page, '#aLeft'), '3kg')
+        show_result(page)
+        open_folds(page)
+        c.eq('고양이 칩: A 승 결과 라벨', txt(page, '#resultLabel'), 'A · 100g당')
+        c.eq('고양이 칩: 큰 숫자 ₩989', txt(page, '#resultBig'), won(89000 / 9000 * 100))
+        c.eq('고양이 칩: 판정', txt(page, '#verdictMain'), 'B보다 100g당 ₩78 더 저렴')
+        c.eq('고양이 칩: A 남는 양 3kg', txt(page, '#aLeft'), '3kg')
         c.eq('고양이 칩: A 실제 ₩989', txt(page, '#aTrue'), won(89000 / 9000 * 100))
-        c.eq('고양이 칩: A 승', txt(page, '#verdictMain'), 'A · 대용량 12kg이 실제 100g당 ₩78 더 저렴')
-        c.eq('고양이 칩: A 배지', txt(page, '#aBadges'), '실제 100g당 더 저렴 · 남는 양 3kg')
-        c.eq('고양이 칩: B 배지', txt(page, '#bBadges'), '기한 내 완식')
+        c.eq('고양이 칩: A 배지 3kg 남음', txt(page, '#aBadges'), '3kg 남음')
+        c.eq('고양이 칩: A 줄', txt(page, '#aLine'), '3kg 남음 · ₩989')
+        c.eq('고양이 칩: B 배지 기한 내 완식', txt(page, '#bBadges'), '기한 내 완식')
+        c.eq('고양이 칩: B 줄', txt(page, '#bLine'), '표시 ₩1,067 → 실제 ₩1,067')
 
         # 강아지 칩 → 45일
+        open_settings(page)
         page.click('#petChips .chip[data-pet="dog"]')
         c.eq('강아지 칩: pet dog', st(page)['pet'], 'dog')
         c.eq('강아지 칩: 기한 45일', page.locator('#keepDays').input_value(), '45')
         assert_default_ko(c, page, '강아지 칩')
 
         # 습식 캔
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="wetCan"]')
         s = st(page)
         c.eq('습식 캔: pet cat', s['pet'], 'cat')
@@ -734,6 +922,11 @@ def t7(browser, c, shots):
         c.eq('습식 캔 A: 남는 양 1,530g', a['leftoverG'], 1530)
         c.eq('습식 캔 B: 소진일 3일', b['consumptionDays'], 3)
         c.eq('습식 캔 B: 소진 예정일 2026-12-25', b['finishDate'], '2026-12-25')
+        show_result(page)
+        open_folds(page)
+        c.eq('습식 캔: 결과 라벨', txt(page, '#resultLabel'), 'B · 100g당')
+        c.eq('습식 캔: 큰 숫자 ₩3,235', txt(page, '#resultBig'), won(16500 / 510 * 100))
+        c.eq('습식 캔: 판정', txt(page, '#verdictMain'), 'A보다 100g당 ₩7,353 더 저렴')
         c.eq('습식 캔: 화면 A 표시 ₩2,647', txt(page, '#aShowPer'), won(54000 / 2040 * 100))
         c.eq('습식 캔: 화면 A 실제 ₩10,588', txt(page, '#aTrue'), won(54000 / 510 * 100))
         c.eq('습식 캔: 화면 A 남는 양 1.53kg', txt(page, '#aLeft'), '1.53kg')
@@ -742,11 +935,12 @@ def t7(browser, c, shots):
         c.eq('습식 캔: 화면 B 실제 ₩3,235', txt(page, '#bTrue'), won(16500 / 510 * 100))
         c.eq('습식 캔: 화면 B 하루 식비 ₩5,500', txt(page, '#bDaily'), won(16500 / 3))
         c.eq('습식 캔: 화면 B 소진일 3일', txt(page, '#bDays'), '3일')
-        c.eq('습식 캔: 판정', txt(page, '#verdictMain'), 'B · 6캔이 실제 100g당 ₩7,353 더 저렴')
-        c.eq('습식 캔: B 배지', txt(page, '#bBadges'), '실제 100g당 더 저렴 · 기한 내 완식')
-        c.eq('습식 캔: A 경고 배지', txt(page, '#aBadges'), '기한 내 1.53kg 남음 · 소포장 유리')
+        c.eq('습식 캔: A 경고 배지 1.53kg 남음', txt(page, '#aBadges'), '1.53kg 남음')
+        c.eq('습식 캔: B 줄 기한 내 완식', txt(page, '#bLine'), '기한 내 완식 · ₩3,235')
+        c.eq('습식 캔: B 배지 없음', txt(page, '#bBadges'), '')
 
         # 간식·트릿
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="treat"]')
         s = st(page)
         c.eq('간식: pet dog', s['pet'], 'dog')
@@ -760,6 +954,8 @@ def t7(browser, c, shots):
         c.eq('간식: B 이름', s['b']['name'], '소포장 200g')
         r = comp(page)
         c.eq('간식 A: 소진일 50일', r['cards']['a']['consumptionDays'], 50)
+        show_result(page)
+        open_folds(page)
         c.eq('간식 A: 남는 양 400g', txt(page, '#aLeft'), '400g')
         c.eq('간식 A: 실제 ₩4,833', txt(page, '#aTrue'), won(29000 / 600 * 100))
         c.eq('간식 A: 표시 ₩2,900', txt(page, '#aShowPer'), won(29000 / 1000 * 100))
@@ -767,10 +963,11 @@ def t7(browser, c, shots):
         c.eq('간식 B: 실제 ₩4,450', txt(page, '#bTrue'), won(8900 / 200 * 100))
         c.eq('간식 B: 하루 식비 ₩890', txt(page, '#bDaily'), won(8900 / 10))
         c.eq('간식 B: 소진일 10일', txt(page, '#bDays'), '10일')
-        c.eq('간식: 판정', txt(page, '#verdictMain'), 'B · 소포장 200g이 실제 100g당 ₩383 더 저렴')
-        c.eq('간식: A 경고 배지', txt(page, '#aBadges'), '기한 내 400g 남음 · 소포장 유리')
+        c.eq('간식: 판정', txt(page, '#verdictMain'), 'A보다 100g당 ₩383 더 저렴')
+        c.eq('간식: A 경고 배지 400g 남음', txt(page, '#aBadges'), '400g 남음')
 
         # 건사료(고양이)
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="catDry"]')
         s = st(page)
         c.eq('고양이 건사료: 기한 60일', s['keep'], 60)
@@ -782,6 +979,8 @@ def t7(browser, c, shots):
         c.eq('고양이 건사료: B 가격 22,000', page.locator('#bPrice').input_value(), '22,000')
         r = comp(page)
         c.eq('고양이 건사료 A: 소진일 143일', r['cards']['a']['consumptionDays'], 143)
+        show_result(page)
+        open_folds(page)
         c.eq('고양이 건사료 A: 남는 양 5.8kg', txt(page, '#aLeft'), '5.8kg')
         c.eq('고양이 건사료 A: 표시 ₩790', txt(page, '#aShowPer'), won(79000 / 10000 * 100))
         c.eq('고양이 건사료 A: 실제 ₩1,881', txt(page, '#aTrue'), won(79000 / 4200 * 100))
@@ -789,16 +988,18 @@ def t7(browser, c, shots):
         c.eq('고양이 건사료 B: 소진일 29일', txt(page, '#bDays'), '29일')
         c.eq('고양이 건사료 B: 실제 ₩1,100', txt(page, '#bTrue'), won(22000 / 2000 * 100))
         c.eq('고양이 건사료 B: 하루 식비 ₩759', txt(page, '#bDaily'), won(22000 / 29))
-        c.eq('고양이 건사료: 판정', txt(page, '#verdictMain'), 'B · 소포장 2kg이 실제 100g당 ₩781 더 저렴')
-        c.eq('고양이 건사료: A 경고 배지', txt(page, '#aBadges'), '기한 내 5.8kg 남음 · 소포장 유리')
+        c.eq('고양이 건사료: 판정', txt(page, '#verdictMain'), 'A보다 100g당 ₩781 더 저렴')
+        c.eq('고양이 건사료: A 경고 배지 5.8kg 남음', txt(page, '#aBadges'), '5.8kg 남음')
 
         # 건사료(강아지) 복귀
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="dogDry"]')
-        assert_default_ko(c, page, '강아지 건사료 복귀')
         c.eq('강아지 건사료: 하루 150g', page.locator('#daily').input_value(), '150')
         c.eq('강아지 건사료: 기한 45일', page.locator('#keepDays').input_value(), '45')
+        assert_default_ko(c, page, '강아지 건사료 복귀')
 
         # 하루 급여량 프리셋 200g → A 역전
+        open_settings(page)
         page.click('#dailyPresets button[data-daily="200"]')
         c.eq('200g 프리셋: 입력 200', page.locator('#daily').input_value(), '200')
         c.eq('200g 프리셋: 활성 버튼', page.locator('#dailyPresets button.on').inner_text(), '200g')
@@ -808,17 +1009,24 @@ def t7(browser, c, shots):
         c.eq('200g A: 소진일 60일', r['cards']['a']['consumptionDays'], 60)
         c.eq('200g A: 남는 양 3,000g', r['cards']['a']['leftoverG'], 3000)
         c.eq('200g B: 소진일 15일', r['cards']['b']['consumptionDays'], 15)
+        show_result(page)
+        open_folds(page)
+        c.eq('200g: 결과 라벨 A · 100g당', txt(page, '#resultLabel'), 'A · 100g당')
+        c.eq('200g: 큰 숫자 ₩989', txt(page, '#resultBig'), won(89000 / 9000 * 100))
         c.eq('200g A: 실제 ₩989', txt(page, '#aTrue'), won(89000 / 9000 * 100))
         c.eq('200g A: 남는 양 3kg', txt(page, '#aLeft'), '3kg')
         c.eq('200g A: 소진일 60일', txt(page, '#aDays'), '60일')
         c.eq('200g B: 하루 식비 ₩2,133', txt(page, '#bDaily'), won(32000 / 15))
         c.eq('200g B: 소진일 15일', txt(page, '#bDays'), '15일')
-        c.eq('200g: 판정 A 역전', txt(page, '#verdictMain'), 'A · 대용량 12kg이 실제 100g당 ₩78 더 저렴')
-        c.eq('200g: A 승자 배지(남는 양)', txt(page, '#aBadges'), '실제 100g당 더 저렴 · 남는 양 3kg')
+        c.eq('200g: 판정 A 역전', txt(page, '#verdictMain'), 'B보다 100g당 ₩78 더 저렴')
+        c.eq('200g: A 승자 줄', txt(page, '#aLine'), '3kg 남음 · ₩989')
+        c.eq('200g: A 승자 배지', txt(page, '#aBadges'), '3kg 남음')
         c.eq('200g: B 기한 내 완식 배지', txt(page, '#bBadges'), '기한 내 완식')
+        c.eq('200g: B 줄', txt(page, '#bLine'), '표시 ₩1,067 → 실제 ₩1,067')
         c.eq('200g: A 카드 승자 강조', 'is-winner' in (page.locator('#cardA').get_attribute('class') or ''), True)
         c.eq('200g: B 카드 비강조', 'is-winner' in (page.locator('#cardB').get_attribute('class') or ''), False)
 
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="dogDry"]')
         assert_default_ko(c, page, '최종 복귀')
         c.eq('페이지 예외 0', h['page_errors'], [])
@@ -838,6 +1046,7 @@ def t8(browser, c, shots):
             h['ctx'].grant_permissions(['clipboard-read', 'clipboard-write'])
         except Exception:  # noqa: BLE001
             pass
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="dogDry"]')  # 값 초기화 후 커스텀
         page.click('#petChips .chip[data-pet="cat"]')            # 고양이 → 기한 60일
         page.fill('#daily', '120')
@@ -874,15 +1083,23 @@ def t8(browser, c, shots):
         c.eq('커스텀 A: 남는 양 5,480g', a['leftoverG'], 5480)
         c.eq('커스텀 B: 소진일 21일', b['consumptionDays'], 21)
         c.eq('커스텀 B: 남는 양 0g', b['leftoverG'], 0)
+
+        show_result(page)
+        open_folds(page)
+        c.eq('커스텀: 결과 라벨', txt(page, '#resultLabel'), 'B · 100g당')
+        c.eq('커스텀: 큰 숫자 ₩960', txt(page, '#resultBig'), won(24000 / 2500 * 100))
+        c.eq('커스텀: 판정', txt(page, '#verdictMain'), 'A보다 100g당 ₩1,461 더 저렴')
         c.eq('커스텀: 화면 A 표시 ₩763', txt(page, '#aShowPer'), won(61000 / 8000 * 100))
         c.eq('커스텀: 화면 A 실제 ₩2,421', txt(page, '#aTrue'), won(61000 / 2520 * 100))
         c.eq('커스텀: 화면 A 남는 양 5.48kg', txt(page, '#aLeft'), '5.48kg')
         c.eq('커스텀: 화면 A 하루 식비 ₩2,905', txt(page, '#aDaily'), won(61000 / 21))
         c.eq('커스텀: 화면 B 실제 ₩960', txt(page, '#bTrue'), won(24000 / 2500 * 100))
         c.eq('커스텀: 화면 B 하루 식비 ₩1,143', txt(page, '#bDaily'), won(24000 / 21))
-        c.eq('커스텀: 판정', txt(page, '#verdictMain'), 'B · 테스트 소포장이 실제 100g당 ₩1,461 더 저렴')
-        c.eq('커스텀: B 배지', txt(page, '#bBadges'), '실제 100g당 더 저렴 · 기한 내 완식')
-        c.eq('커스텀: A 배지', txt(page, '#aBadges'), '기한 내 5.48kg 남음 · 소포장 유리')
+        c.eq('커스텀: B 줄', txt(page, '#bLine'), '기한 내 완식 · ₩960')
+        c.eq('커스텀: A 배지', txt(page, '#aBadges'), '5.48kg 남음')
+        c.eq('커스텀: A 줄', txt(page, '#aLine'), '표시 ₩763 → 실제 ₩2,421')
+        c.eq('커스텀: 상세 A 이름', txt(page, '#aDetailName'), '테스트 대용량')
+        c.eq('커스텀: 상세 B 이름', txt(page, '#bDetailName'), '테스트 소포장')
 
         share = page.evaluate('window.PetCalc.getShareUrl()')
         q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(share).query))
@@ -920,7 +1137,7 @@ def t8(browser, c, shots):
         c.eq('복사: 1.8초 후 버튼 원복', txt(page, '#copyLinkBtn'), '조건 링크 복사')
         c.eq('복사: 토스트 숨김', page.locator('#toast').is_hidden(), True)
 
-        # 공유 URL을 새 컨텍스트(영어 브라우저)에서 열어도 lang=ko 로 복원
+        # 공유 URL을 새 컨텍스트(영어 브라우저)에서 열어도 lang=ko 로 복원 (Step 1 부터)
         orig_state = st(page)
         h2 = open_page(browser, locale='en-US', url=share)
         p2 = h2['page']
@@ -928,17 +1145,22 @@ def t8(browser, c, shots):
             s2 = st(p2)
             c.eq('복원: 상태 전체 일치', s2, orig_state)
             c.eq('복원: 언어 ko 유지', p2.evaluate('document.documentElement.lang'), 'ko')
+            c.eq('복원: Step 1 부터', txt(p2, '#stepTag'), '1 / 2')
             c.eq('복원: 하루 급여량', p2.locator('#daily').input_value(), '120')
             c.eq('복원: 기한', p2.locator('#keepDays').input_value(), '30')
+            open_settings(p2)
             c.eq('복원: 개봉일', p2.locator('#openDate').input_value(), '2026-12-20')
             c.eq('복원: 유통기한', p2.locator('#expiryDate').input_value(), '2027-01-10')
             c.eq('복원: A 이름', p2.locator('#aName').input_value(), '테스트 대용량')
             c.eq('복원: A 용량', p2.locator('#aValue').input_value(), '8')
             c.eq('복원: B 용량', p2.locator('#bValue').input_value(), '2500')
             c.eq('복원: B 단위 g 활성', p2.locator('#bUnitGroup .seg-btn.active').inner_text(), 'g')
+            show_result(p2)
+            open_folds(p2)
+            c.eq('복원: 큰 숫자 ₩960', txt(p2, '#resultBig'), won(24000 / 2500 * 100))
+            c.eq('복원: 한 줄 비교', txt(p2, '#verdictMain'), 'A보다 100g당 ₩1,461 더 저렴')
             c.eq('복원: 화면 A 실제 ₩2,421', txt(p2, '#aTrue'), won(61000 / 2520 * 100))
             c.eq('복원: 화면 B 실제 ₩960', txt(p2, '#bTrue'), won(24000 / 2500 * 100))
-            c.eq('복원: 판정', txt(p2, '#verdictMain'), 'B · 테스트 소포장이 실제 100g당 ₩1,461 더 저렴')
             c.eq('복원: 페이지 예외 0', h2['page_errors'], [])
             c.eq('복원: 콘솔 오류 0', h2['console_errors'], [])
         finally:
@@ -969,8 +1191,11 @@ def t8(browser, c, shots):
             c.eq('EN+imperial: B 단위 oz', s4['b']['unit'], 'oz')
             c.eq('EN+imperial: A 입력 22.05', p4.locator('#aValue').input_value(), '22.05')
             c.eq('EN+imperial: B 입력 70.55', p4.locator('#bValue').input_value(), '70.55')
-            c.eq('EN+imperial: 라벨 Listed per lb', txt(p4, '#cardA .lbl-show-per'), 'Listed per lb')
-            c.eq('EN+imperial: 라벨 True per lb', txt(p4, '#cardA .lbl-true-per'), 'True per lb')
+            show_result(p4)
+            open_folds(p4)
+            c.eq('EN+imperial: 라벨 Listed per lb', txt(p4, '.detail-card .lbl-show-per'), 'Listed per lb')
+            c.eq('EN+imperial: 라벨 True per lb', txt(p4, '.detail-card .lbl-true-per'), 'True per lb')
+            c.eq('EN+imperial: 결과 라벨', txt(p4, '#resultLabel'), 'B · per lb')
             c.eq('EN+imperial: A 실제 $3,779.94', txt(p4, '#aTrue'), usd(50000 / 6000 * 100 * PER_LB_FACTOR))
             c.eq('EN+imperial: A 남는 양 8.82lb', txt(p4, '#aLeft'), '8.82lb')
             c.eq('EN+imperial: 페이지 예외 0', h4['page_errors'], [])
@@ -992,10 +1217,20 @@ def t9(browser, c, shots):
     try:
         text = no_bad_numbers(c, page, 'KO')
         for bad in ['v1', 'v2', 'json', 'JSON', '.json', 'null', '입력하면', '자동으로', '눌러서', '여기를', '데이터 파일', 'prices', '{', '}']:
-            c.not_contains(f'KO: 내부/AI 티 문구 "{bad}" 없음', text, bad)
-        c.contains('KO: 보관 일수 고지', text, '보관 일수는 일반 권장치 · 제조사 표시 기준 우선')
-        c.contains('KO: 면책1', text, '단순 참고용 계산입니다. 보관 기한·급여량은 제품 표시와 수의사 안내를 기준으로 합니다.')
-        c.contains('KO: 면책2', text, '비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다.')
+            c.not_contains(f'KO(Step 1): 내부/AI 티 문구 "{bad}" 없음', text, bad)
+        c.eq('KO: Step 1에 긴 고지 숨김', '보관 일수는 일반 권장치' in text, False)
+        c.eq('KO: Step 1에 면책 숨김', '단순 참고용 계산입니다' in text, False)
+
+        # Step 2 + 자세히 보기 펼친 상태에서도 내부 문구 없음
+        show_result(page)
+        open_folds(page)
+        text2 = no_bad_numbers(c, page, 'KO 결과')
+        for bad in ['v1', 'v2', 'json', 'JSON', '.json', 'null', '입력하면', '자동으로', '눌러서', '여기를', '데이터 파일', 'prices', '{', '}']:
+            c.not_contains(f'KO(결과): 내부/AI 티 문구 "{bad}" 없음', text2, bad)
+        open_settings(page)
+        c.contains('KO: 보관 일수 고지(세부 설정)', page.evaluate("document.getElementById('moreSettings').textContent"), '보관 일수는 일반 권장치 · 제조사 표시 기준 우선')
+        c.contains('KO: 면책1', text2, '단순 참고용 계산입니다. 보관 기한·급여량은 제품 표시와 수의사 안내를 기준으로 합니다.')
+        c.contains('KO: 면책2', text2, '비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다.')
         for label in ['개인정보처리방침', '이용약관', '문의']:
             c.eq(f'KO: 법적 링크 {label}', page.locator(f'.legal-links .link-btn:has-text("{label}")').count(), 1)
 
@@ -1034,7 +1269,7 @@ def t9(browser, c, shots):
         # EN/JA 모달 번역
         page.click('.lang-btn[data-lang="en"]')
         page.wait_for_function('document.documentElement.lang === "en"')
-        page.wait_for_timeout(100)
+        page.wait_for_timeout(120)
         page.click('.legal-links .link-btn[data-legal="terms"]')
         page.wait_for_timeout(80)
         c.eq('EN 모달 제목 Terms of Use', txt(page, '#legalModalTitle'), 'Terms of Use')
@@ -1043,7 +1278,7 @@ def t9(browser, c, shots):
         c.not_contains('EN: 내부 티 없음', body_text(page), 'json')
         page.click('.lang-btn[data-lang="ja"]')
         page.wait_for_function('document.documentElement.lang === "ja"')
-        page.wait_for_timeout(100)
+        page.wait_for_timeout(120)
         page.click('.legal-links .link-btn[data-legal="privacy"]')
         page.wait_for_timeout(80)
         c.eq('JA 모달 제목', txt(page, '#legalModalTitle'), 'プライバシーポリシー')
@@ -1078,18 +1313,21 @@ def t9(browser, c, shots):
         c.eq('index.html data-i18n 키가 ko 사전에 모두 존재', sorted(used - keys['ko']), [])
         c.check('i18n 키 개수 80개 이상', len(keys['ko']) >= 80, len(keys['ko']))
 
-        # js에서 쓰는 주요 키 확인
         js = (SITE_DIR / 'app.js').read_text(encoding='utf-8')
-        for key in ['verdict.reasonDaily', 'verdict.reasonExpiry', 'card.invalid', 'badge.warnLeft']:
+        for key in ['verdict.reasonDaily', 'verdict.reasonExpiry', 'verdict.diff', 'rcard.showTrue', 'card.invalid']:
             c.contains(f'app.js 키 사용 {key}', js, key)
         for lang, d in dicts.items():
-            for k in ['names', 'legal', 'verdict', 'badge', 'card', 'footer']:
+            for k in ['names', 'legal', 'verdict', 'badge', 'card', 'footer', 'result', 'rcard', 'more', 'cta']:
                 c.check(f'i18n {lang}: {k} 섹션 존재', isinstance(d.get(k), dict), type(d.get(k)).__name__)
 
         c.eq('페이지 예외 0', h['page_errors'], [])
         c.eq('콘솔 오류 0', h['console_errors'], [])
     finally:
         h['ctx'].close()
+
+
+def open_settings_visible(page):
+    return page.evaluate("(() => { const d = document.getElementById('moreSettings'); return !!(d && d.open); })()")
 
 
 # ---------------------------------------------------------------------------
@@ -1123,9 +1361,10 @@ def t10(browser, c, shots):
         c.eq('서비스 워커 등록됨', reg.get('ok'), True)
         c.check('SW scope 루트 하위', str(reg.get('scope', '')).rstrip('/').endswith(str(reg.get('scope', '')).rstrip('/').split('/')[-1]), reg.get('scope'))
         c.check('SW 등록 수 1 이상', (reg.get('count') or 0) >= 1, reg.get('count'))
-        c.check('앱 셸 캐시 존재', 'pet-food-calc-shell-1' in (reg.get('caches') or []), reg.get('caches'))
+        c.check('앱 셸 캐시 존재 ' + CACHE_NAME, CACHE_NAME in (reg.get('caches') or []), reg.get('caches'))
         cached = reg.get('cachedUrls') or []
-        for must in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json', '/icon-192.png', '/manifest.json']:
+        for must in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
+                     '/icon-192.png', '/manifest.json', '/fonts/PretendardVariable.woff2', '/fonts/DMSans-700-latin.woff2']:
             c.check(f'SW 사전 캐시에 {must}', must in cached, must[:60])
         c.check('SW 컨트롤러 활성', page.evaluate("""async () => {
             for (let i = 0; i < 30; i++) {
@@ -1144,8 +1383,8 @@ def t10(browser, c, shots):
         c.eq('manifest start_url 상대경로', manifest.get('start_url'), './')
         c.eq('manifest scope 상대경로', manifest.get('scope'), './')
         c.eq('manifest display standalone', manifest.get('display'), 'standalone')
-        c.eq('manifest theme_color', manifest.get('theme_color'), '#0e7a70')
-        c.eq('manifest background_color', manifest.get('background_color'), '#f8f4ec')
+        c.eq('manifest theme_color', manifest.get('theme_color'), '#2E4A2E')
+        c.eq('manifest background_color', manifest.get('background_color'), '#FAF6EC')
         icons = {i.get('src'): i for i in manifest.get('icons', [])}
         for src, size in [('icon-192.png', (192, 192)), ('icon-512.png', (512, 512)),
                           ('icon-maskable-192.png', (192, 192)), ('icon-maskable-512.png', (512, 512))]:
@@ -1163,11 +1402,21 @@ def t10(browser, c, shots):
         # index.html head/PWA 메타
         html = (SITE_DIR / 'index.html').read_text(encoding='utf-8')
         c.contains('index: manifest 링크', html, 'rel="manifest" href="./manifest.json"')
-        c.contains('index: theme-color', html, 'name="theme-color" content="#0e7a70"')
+        c.contains('index: theme-color', html, 'name="theme-color" content="#2E4A2E"')
         c.contains('index: apple-touch-icon', html, 'rel="apple-touch-icon" href="./apple-touch-icon.png"')
         c.contains('index: viewport', html, 'name="viewport"')
         c.contains('index: app.js 상대경로', html, 'script src="./app.js"')
         c.contains('index: styles.css 상대경로', html, 'href="./styles.css"')
+
+        # 폰트 파일
+        for fn, min_size in [('PretendardVariable.woff2', 1000000), ('DMSans-400-latin.woff2', 20000),
+                             ('DMSans-500-latin.woff2', 20000), ('DMSans-600-latin.woff2', 20000), ('DMSans-700-latin.woff2', 20000)]:
+            fp = SITE_DIR / 'fonts' / fn
+            c.check(f'폰트 파일 존재 {fn}', fp.is_file(), str(fp))
+            if fp.is_file():
+                data = fp.read_bytes()
+                c.check(f'폰트 파일 크기 {fn}', len(data) >= min_size, len(data))
+                c.eq(f'폰트 파일 woff2 시그니처 {fn}', data[:4], b'wOF2')
 
         # _headers / sw.js / README
         headers = (SITE_DIR / '_headers').read_text(encoding='utf-8')
@@ -1175,13 +1424,14 @@ def t10(browser, c, shots):
                     'Permissions-Policy', 'Strict-Transport-Security', '/index.html', '/sw.js', '/i18n/*', 'application/manifest+json']:
             c.contains(f'_headers: {hdr}', headers, hdr)
         sw = (SITE_DIR / 'sw.js').read_text(encoding='utf-8')
-        c.contains('sw.js: CACHE_NAME', sw, 'pet-food-calc-shell-1')
+        c.contains('sw.js: CACHE_NAME v2', sw, CACHE_NAME)
         c.contains('sw.js: 상대경로 앱 셸', sw, "'./index.html'")
+        c.contains('sw.js: 폰트 사전 캐시', sw, "'./fonts/PretendardVariable.woff2'")
         readme = (SITE_DIR / 'README.md').read_text(encoding='utf-8')
         for kw in ['Cloudflare Pages', 'Workers & Pages', 'Connect to Git', 'Build command', 'pet-food-calc', '_headers', 'manifest.json', 'verify.py']:
             c.contains(f'README: {kw}', readme, kw)
         c.check('README: Cloudflare 3단계 안내', ('1.' in readme and '2.' in readme and '3.' in readme), None)
-        c.check('README: zip/미리보기 언급', 'pet-food-calc-v1.zip' in readme or 'screenshots' in readme, None)
+        c.check('README: zip/미리보기 언급', 'pet-food-calc-v2-farmersdog.zip' in readme or 'screenshots' in readme, None)
 
         c.eq('페이지 예외 0', h['page_errors'], [])
         c.eq('콘솔 오류 0', h['console_errors'], [])
@@ -1190,11 +1440,18 @@ def t10(browser, c, shots):
 
 
 # ---------------------------------------------------------------------------
-# ⑪ 레이아웃(390 모바일 / 1280 데스크톱) · 가로 스크롤 0 · 콘솔 오류 0 · 스크린샷 4장
+# ⑪ 레이아웃(390×844 / 1280×800, Step 1·Step 2) · 가로/세로 넘침 0 · ₩ 글리프 · 스크린샷 4장
 # ---------------------------------------------------------------------------
 def t11(browser, c, shots):
     def dims(page):
-        return page.evaluate("() => ({iw: window.innerWidth, dw: document.documentElement.scrollWidth, bw: document.body.scrollWidth})")
+        return page.evaluate("""() => {
+            const d = document.documentElement, b = document.body;
+            return {
+                iw: window.innerWidth, ih: window.innerHeight,
+                dw: d.scrollWidth, dh: d.scrollHeight,
+                bw: b.scrollWidth, bh: b.scrollHeight,
+            };
+        }""")
 
     def overflowers(page):
         return page.evaluate("""() => {
@@ -1213,84 +1470,122 @@ def t11(browser, c, shots):
             return out.slice(0, 8);
         }""")
 
+    def no_overflow(page, label, ih):
+        d = dims(page)
+        c.check(f'{label}: 가로 넘침 없음', d['dw'] <= d['iw'] and d['bw'] <= d['iw'], d)
+        c.check(f'{label}: 세로 넘침 없음(한 화면)', d['dh'] <= ih and d['bh'] <= ih, d)
+        c.eq(f'{label}: 넘침 요소 없음', overflowers(page), [])
+
+    def glyph_info(page):
+        return page.evaluate("""async () => {
+            await document.fonts.ready;
+            const cv = document.createElement('canvas');
+            const ctx = cv.getContext('2d');
+            ctx.font = '700 54px "DM Sans", "Pretendard Variable", sans-serif';
+            const won = ctx.measureText('₩').width;
+            const notdef = ctx.measureText('\\u{10FFFF}').width;
+            const big = document.getElementById('resultBig');
+            return {
+                won, notdef,
+                dm: document.fonts.check('700 54px "DM Sans"'),
+                pd: document.fonts.check('600 15px "Pretendard Variable"'),
+                bigText: big ? big.textContent.trim() : '',
+                bigFits: big ? big.scrollWidth <= big.clientWidth + 1 : false,
+            };
+        }""")
+
     # ---------- 모바일 390×844 ----------
     h = open_page(browser, viewport={'width': 390, 'height': 844}, dsf=2)
     page = h['page']
     try:
         page.evaluate('window.scrollTo(0, 0)')
-        page.wait_for_timeout(100)
-        d = dims(page)
-        c.check('모바일 390: 가로 스크롤 없음', d['dw'] <= d['iw'] and d['bw'] <= d['iw'], d)
-        c.eq('모바일 390: 넘침 요소 없음', overflowers(page), [])
-        c.eq('모바일 390: 헤더 브랜드 보임', page.locator('.brand-name').is_visible(), True)
+        page.wait_for_timeout(120)
+        no_overflow(page, '모바일 390 Step 1', 844)
+        c.eq('모바일 390: 브랜드 보임', page.locator('.brand-name').is_visible(), True)
+        c.eq('모바일 390: 단계 표시 1 / 2', txt(page, '#stepTag'), '1 / 2')
         c.eq('모바일 390: 단위/언어 전환 보임', page.locator('.unit-system').is_visible() and page.locator('.lang-switch').is_visible(), True)
-        c.eq('모바일 390: H1 보임', page.locator('.hero h1').is_visible(), True)
-        c.eq('모바일 390: 조건 패널 보임', page.locator('#conditions').is_visible(), True)
-        # H1이 한 줄을 넘지 않고 적절한 크기
-        h1_box = page.locator('.hero h1').bounding_box()
-        c.check('모바일 390: H1 크기 적절(>26px)', h1_box and h1_box['height'] >= 30, h1_box)
-        shot(page, 'mobile-390-top.png', shots, full_page=False)
+        c.eq('모바일 390: 입력 카드 보임', page.locator('#amountForm').is_visible(), True)
+        c.eq('모바일 390: 확인 버튼 보임', page.locator('#confirmBtn').is_visible(), True)
+        btn_box = page.locator('#confirmBtn').bounding_box()
+        c.check('모바일 390: 확인 버튼 뷰포트 안', btn_box and btn_box['x'] >= 0 and btn_box['x'] + btn_box['width'] <= 390.5 and btn_box['y'] + btn_box['height'] <= 844, btn_box)
+        c.check('모바일 390: 확인 버튼 높이 56px', btn_box and abs(btn_box['height'] - 56) <= 1, btn_box)
+        c.eq('모바일 390: 세부 설정 접힘', page.evaluate("document.getElementById('moreSettings').open"), False)
+        page.mouse.move(2, 2)
+        page.wait_for_timeout(80)
+        shot(page, 'farmersdog-mobile-step1.png', shots, full_page=False)
 
-        page.evaluate("document.querySelector('#compare').scrollIntoView({block: 'start', behavior: 'instant'}); window.scrollBy({top: -10, behavior: 'instant'});")
+        page.click('#confirmBtn')
+        page.wait_for_function('document.getElementById("stepResult").hidden === false')
         page.wait_for_timeout(200)
-        c.check('모바일 390: 비교 섹션으로 스크롤됨', page.evaluate('window.scrollY') > 300, page.evaluate('window.scrollY'))
-        c.eq('모바일 390: 판정 배너 보임', page.locator('#verdictBar').is_visible(), True)
-        c.eq('모바일 390: 카드 A 보임', page.locator('#cardA').is_visible(), True)
-        for sel in ['#compare', '#verdictBar', '#cardA', '#cardB']:
-            box = page.locator(sel).bounding_box()
-            c.check(f'모바일 390: {sel} 뷰포트 폭 내', box and box['x'] >= 0 and box['x'] + box['width'] <= 390.5, box)
-        c.eq('모바일 390(비교): 넘침 요소 없음', overflowers(page), [])
-        shot(page, 'mobile-390-compare.png', shots, full_page=False)
+        no_overflow(page, '모바일 390 Step 2', 844)
+        c.eq('모바일 390 Step 2: 큰 숫자 보임', page.locator('#resultBig').is_visible(), True)
+        c.eq('모바일 390 Step 2: 단계 표시 2 / 2', txt(page, '#stepTag'), '2 / 2')
+        c.eq('모바일 390 Step 2: 다시 입력 보임', page.locator('#backBtn').is_visible(), True)
+        fs_big = page.evaluate("parseFloat(getComputedStyle(document.getElementById('resultBig')).fontSize)")
+        c.check('모바일 390 Step 2: 대형 숫자 50px 이상', fs_big >= 50, fs_big)
+        gi = glyph_info(page)
+        c.check('₩ 글리프 로드(DM Sans)', gi['dm'], gi)
+        c.check('₩ 글리프 로드(Pretendard)', gi['pd'], gi)
+        c.check('₩ 글리프 표시: 결과 숫자 ₩로 시작', gi['bigText'].startswith('₩'), gi['bigText'])
+        c.check('₩ 글리프 깨짐 없음(폭이 대체문자와 다름)', gi['won'] > 0 and abs(gi['won'] - gi['notdef']) > 1, gi)
+        c.check('모바일 390 Step 2: 큰 숫자 폭 안에 맞음', gi['bigFits'], gi)
+        woff = [u for u in h['requests'] if '.woff2' in u]
+        c.check('폰트 요청 완료(woff2 2종 이상)', len(woff) >= 2 and not h['failed_requests'], {'woff': woff[:6], 'failed': h['failed_requests']})
+        page.mouse.move(2, 2)
+        page.wait_for_timeout(80)
+        shot(page, 'farmersdog-mobile-step2.png', shots, full_page=False)
 
-        # 모바일 EN + imperial 에서도 가로 스크롤 0
+        # 모바일 EN + imperial Step 2 에서도 가로/세로 넘침 0
         page.click('.lang-btn[data-lang="en"]')
         page.wait_for_function('document.documentElement.lang === "en"')
-        page.click('#unitImperial')
         page.wait_for_timeout(150)
-        d = dims(page)
-        c.check('모바일 390 EN+imperial: 가로 스크롤 없음', d['dw'] <= d['iw'] and d['bw'] <= d['iw'], d)
-        c.eq('모바일 390 EN+imperial: 넘침 요소 없음', overflowers(page), [])
+        page.click('#unitImperial')
+        page.wait_for_timeout(180)
+        no_overflow(page, '모바일 390 EN+imperial Step 2', 844)
+        c.eq('모바일 390 EN+imperial: 큰 숫자 $4,838.32', txt(page, '#resultBig'), usd(32000 / 3000 * 100 * PER_LB_FACTOR))
+        c.eq('모바일 390 EN+imperial: 결과 라벨', txt(page, '#resultLabel'), 'B · per lb')
         c.eq('모바일 390: 페이지 예외 0', h['page_errors'], [])
         c.eq('모바일 390: 콘솔 오류 0', h['console_errors'], [])
     finally:
         h['ctx'].close()
 
-    # ---------- 데스크톱 1280×900 ----------
-    h = open_page(browser, viewport={'width': 1280, 'height': 900}, dsf=1)
+    # ---------- 데스크톱 1280×800 ----------
+    h = open_page(browser, viewport={'width': 1280, 'height': 800}, dsf=1)
     page = h['page']
     try:
         page.evaluate('window.scrollTo(0, 0)')
-        page.wait_for_timeout(100)
-        d = dims(page)
-        c.check('데스크톱 1280: 가로 스크롤 없음', d['dw'] <= d['iw'] and d['bw'] <= d['iw'], d)
-        c.eq('데스크톱 1280: 넘침 요소 없음', overflowers(page), [])
-        page.evaluate("document.querySelector('#compare').scrollIntoView({block: 'start', behavior: 'instant'}); window.scrollBy({top: 10, behavior: 'instant'});")
+        page.wait_for_timeout(120)
+        no_overflow(page, '데스크톱 1280 Step 1', 800)
+        frame = page.locator('.app-frame').bounding_box()
+        c.check('데스크톱 1280: 중앙 앱 프레임(폭 420~500)', frame and 420 <= frame['width'] <= 500, frame)
+        c.check('데스크톱 1280: 가로 중앙 정렬', frame and abs((frame['x'] + frame['width'] / 2) - 640) <= 2, frame)
+        c.check('데스크톱 1280: 프레임 둥근 모서리(24px 이상)', page.evaluate("parseFloat(getComputedStyle(document.querySelector('.app-frame')).borderTopLeftRadius)") >= 24, None)
+        c.eq('데스크톱 1280: 배경은 별도 오트 캔버스', page.evaluate("getComputedStyle(document.body).backgroundColor"), 'rgb(231, 221, 200)')
+        c.eq('데스크톱 1280: 프레임 배경은 크림', page.evaluate("getComputedStyle(document.querySelector('.app-frame')).backgroundColor"), 'rgb(250, 246, 236)')
+        page.mouse.move(2, 2)
+        page.wait_for_timeout(80)
+        shot(page, 'farmersdog-desktop-step1.png', shots, full_page=False)
+
+        page.click('#confirmBtn')
+        page.wait_for_function('document.getElementById("stepResult").hidden === false')
         page.wait_for_timeout(200)
-        c.check('데스크톱 1280: 비교 섹션으로 스크롤됨', page.evaluate('window.scrollY') > 200, page.evaluate('window.scrollY'))
-        ba = page.locator('#cardA').bounding_box()
-        bb = page.locator('#cardB').bounding_box()
-        c.check('데스크톱 1280: 카드 A/B 같은 줄', ba and bb and abs(ba['y'] - bb['y']) < 2, {'a': ba, 'b': bb})
-        c.check('데스크톱 1280: 카드 B가 오른쪽', ba and bb and bb['x'] > ba['x'] + ba['width'], None)
-        c.check('데스크톱 1280: 카드 폭 균등', ba and bb and abs(ba['width'] - bb['width']) < 2, {'a': ba['width'] if ba else None, 'b': bb['width'] if bb else None})
-        fs_true = page.evaluate("parseFloat(getComputedStyle(document.querySelector('#aTrue')).fontSize)")
-        fs_show = page.evaluate("parseFloat(getComputedStyle(document.querySelector('#aShowPer')).fontSize)")
-        fs_verdict = page.evaluate("parseFloat(getComputedStyle(document.querySelector('#verdictMain')).fontSize)")
-        c.check('타이포: 실제 단가(19px) > 표시 단가(14.5px)', fs_true >= fs_show + 3, {'true': fs_true, 'show': fs_show})
-        c.check('타이포: 판정 배너 18px 이상', fs_verdict >= 16, fs_verdict)
-        c.check('타이포: 승자 실제 단가 행 색 강조', page.evaluate("getComputedStyle(document.querySelector('#cardB .metric-true')).backgroundColor") != page.evaluate("getComputedStyle(document.querySelector('#cardA .metric-true')).backgroundColor"), None)
-        page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
-        page.wait_for_timeout(150)
-        c.eq('데스크톱 1280: 맨 위로 복귀', page.evaluate('window.scrollY'), 0)
-        shot(page, 'desktop-1280-top.png', shots, full_page=False)
+        no_overflow(page, '데스크톱 1280 Step 2', 800)
+        fs_big = page.evaluate("parseFloat(getComputedStyle(document.getElementById('resultBig')).fontSize)")
+        c.check('데스크톱 1280 Step 2: 대형 숫자 56px 이상', fs_big >= 56, fs_big)
+        gi = glyph_info(page)
+        c.check('데스크톱 ₩ 글리프 표시', gi['bigText'].startswith('₩'), gi['bigText'])
+        c.check('데스크톱 ₩ 글리프 깨짐 없음', gi['won'] > 0 and abs(gi['won'] - gi['notdef']) > 1, gi)
+        c.check('데스크톱 큰 숫자 폭 안에 맞음', gi['bigFits'], gi)
+        page.mouse.move(2, 2)
+        page.wait_for_timeout(80)
+        shot(page, 'farmersdog-desktop-step2.png', shots, full_page=False)
 
         page.click('.lang-btn[data-lang="en"]')
         page.wait_for_function('document.documentElement.lang === "en"')
-        page.wait_for_timeout(200)
-        c.eq('데스크톱 1280 EN: H1', txt(page, '.hero h1'), 'Is the big bag really cheaper?')
-        c.eq('데스크톱 1280 EN: 통화 $', txt(page, '#aCur'), '$')
-        d = dims(page)
-        c.check('데스크톱 1280 EN: 가로 스크롤 없음', d['dw'] <= d['iw'] and d['bw'] <= d['iw'], d)
-        shot(page, 'desktop-1280-en.png', shots, full_page=False)
+        page.wait_for_timeout(180)
+        c.eq('데스크톱 1280 EN: 결과 라벨', txt(page, '#resultLabel'), 'B · per 100g')
+        c.eq('데스크톱 1280 EN: 큰 숫자', txt(page, '#resultBig'), usd(32000 / 3000 * 100))
+        no_overflow(page, '데스크톱 1280 EN Step 2', 800)
         c.eq('데스크톱 1280: 페이지 예외 0', h['page_errors'], [])
         c.eq('데스크톱 1280: 콘솔 오류 0', h['console_errors'], [])
     finally:
@@ -1298,10 +1593,10 @@ def t11(browser, c, shots):
 
     # ---------- 스크린샷 4장 확인 ----------
     expect = {
-        'mobile-390-top.png': (780, 1688),
-        'mobile-390-compare.png': (780, 1688),
-        'desktop-1280-top.png': (1280, 900),
-        'desktop-1280-en.png': (1280, 900),
+        'farmersdog-mobile-step1.png': (780, 1688),
+        'farmersdog-mobile-step2.png': (780, 1688),
+        'farmersdog-desktop-step1.png': (1280, 800),
+        'farmersdog-desktop-step2.png': (1280, 800),
     }
     for name, size in expect.items():
         p = SHOT_DIR / name
@@ -1324,80 +1619,119 @@ def t12(browser, c, shots):
         page.fill('#aPrice', '32000')
         r = comp(page)
         c.eq('동률: 판정 종류 tie', r['verdict']['kind'], 'tie')
-        c.eq('동률: 판정 문구', txt(page, '#verdictMain'), '두 제품의 실제 100g당 가격이 같음')
+        show_result(page)
+        open_folds(page)
         c.eq('동률: 판정 상태 tie', page.locator('#verdictBar').get_attribute('data-state'), 'tie')
+        c.eq('동률: 결과 라벨', txt(page, '#resultLabel'), 'A · B · 100g당')
+        c.eq('동률: 큰 숫자 ₩1,067', txt(page, '#resultBig'), won(32000 / 3000 * 100))
+        c.eq('동률: 한 줄 문구', txt(page, '#verdictMain'), '두 제품의 실제 100g당 가격이 같음')
         c.eq('동률: A 배지', txt(page, '#aBadges'), '실제 단가 동일')
         c.eq('동률: B 배지', txt(page, '#bBadges'), '실제 단가 동일')
-        c.eq('동률: 승자 강조 없음', page.locator('.card.is-winner').count(), 0)
+        c.eq('동률: A 줄', txt(page, '#aLine'), '표시 ₩1,067 → 실제 ₩1,067')
+        c.eq('동률: 승자 강조 없음', page.locator('.rcard.is-winner').count(), 0)
         no_bad_numbers(c, page, '동률')
 
         # 0원 제품 → 유효(무료) 및 A 승
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="dogDry"]')
+        ensure_step1(page)
         page.fill('#aPrice', '0')
         r = comp(page)
         c.eq('0원: A 유효', r['cards']['a']['valid'], True)
         c.close('0원: A 실제 100g당 0', r['cards']['a']['truePer100'], 0, 1e-9)
+        show_result(page)
+        open_folds(page)
+        c.eq('0원: 결과 라벨 A · 100g당', txt(page, '#resultLabel'), 'A · 100g당')
+        c.eq('0원: 큰 숫자 ₩0', txt(page, '#resultBig'), '₩0')
+        c.eq('0원: 판정', txt(page, '#verdictMain'), 'B보다 100g당 ₩1,067 더 저렴')
         c.eq('0원: A 표시 ₩0', txt(page, '#aShowPer'), '₩0')
         c.eq('0원: A 실제 ₩0', txt(page, '#aTrue'), '₩0')
-        c.eq('0원: A 승', r['verdict']['winner'], 'A')
-        c.eq('0원: 판정 문구', txt(page, '#verdictMain'), 'A · 대용량 12kg이 실제 100g당 ₩1,067 더 저렴')
-        c.eq('0원: A 배지(남는 양)', txt(page, '#aBadges'), '실제 100g당 더 저렴 · 남는 양 5.25kg')
+        c.eq('0원: A 배지 5.25kg 남음', txt(page, '#aBadges'), '5.25kg 남음')
+        c.eq('0원: A 줄', txt(page, '#aLine'), '5.25kg 남음 · ₩0')
         c.eq('0원: B 기한 내 완식 배지', txt(page, '#bBadges'), '기한 내 완식')
+        c.eq('0원: B 줄', txt(page, '#bLine'), '표시 ₩1,067 → 실제 ₩1,067')
+        c.eq('0원: A 카드 승자 강조', 'is-winner' in (page.locator('#cardA').get_attribute('class') or ''), True)
 
         # 카드별 계산 불가 (A 용량 빈칸 / 0 / A 가격 빈칸)
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="dogDry"]')
+        ensure_step1(page)
         page.fill('#aValue', '')
         r = comp(page)
         c.eq('A 빈 용량: 기본 조건은 유효', r['baseValid'], True)
         c.eq('A 빈 용량: A 무효', r['cards']['a']['valid'], False)
         c.eq('A 빈 용량: B 유효', r['cards']['b']['valid'], True)
         c.eq('A 빈 용량: 판정 invalid', r['verdict']['kind'], 'invalid')
-        c.eq('A 빈 용량: 판정 문구', txt(page, '#verdictMain'), '계산 불가')
+        show_result(page)
+        open_folds(page)
+        c.eq('A 빈 용량: 판정 문구', txt(page, '#resultBig'), '계산 불가')
         c.eq('A 빈 용량: 사유', txt(page, '#verdictReason'), 'A 제품 입력 확인')
+        c.eq('A 빈 용량: A 줄 계산 불가', txt(page, '#aLine'), '계산 불가')
         c.eq('A 빈 용량: A 실제 계산 불가', txt(page, '#aTrue'), '계산 불가')
         c.eq('A 빈 용량: B 실제는 표시', txt(page, '#bTrue'), '₩1,067')
+        c.eq('A 빈 용량: B 줄은 표시', txt(page, '#bLine'), '표시 ₩1,067 → 실제 ₩1,067')
         c.eq('A 빈 용량: 배지 없음', page.locator('#aBadges .badge').count() + page.locator('#bBadges .badge').count(), 0)
-        c.eq('A 빈 용량: 승자 강조 없음', page.locator('.card.is-winner').count(), 0)
+        c.eq('A 빈 용량: 승자 강조 없음', page.locator('.rcard.is-winner').count(), 0)
         no_bad_numbers(c, page, 'A 빈 용량')
 
+        ensure_step1(page)
         page.fill('#aValue', '0')
-        c.eq('A 0kg: 계산 불가', txt(page, '#verdictMain'), '계산 불가')
+        show_result(page)
+        c.eq('A 0kg: 계산 불가', txt(page, '#resultBig'), '계산 불가')
+        ensure_step1(page)
         page.fill('#aValue', '12')
         page.fill('#aPrice', '')
-        c.eq('A 빈 가격: 계산 불가', txt(page, '#verdictMain'), '계산 불가')
+        show_result(page)
+        c.eq('A 빈 가격: 계산 불가', txt(page, '#resultBig'), '계산 불가')
         c.eq('A 빈 가격: 사유', txt(page, '#verdictReason'), 'A 제품 입력 확인')
+        ensure_step1(page)
         page.fill('#aPrice', '89000')
         assert_default_ko(c, page, '카드 복원')
 
         # 거대 수치 — Infinity/NaN 없이 계산
+        ensure_step1(page)
         page.fill('#aValue', '999999')
         page.fill('#aPrice', '999999999')
         r = comp(page)
         c.eq('거대 수치: A 유효', r['cards']['a']['valid'], True)
         c.eq('거대 수치: 소진일 6,666,660일', r['cards']['a']['consumptionDays'], 6666660)
+        show_result(page)
+        open_folds(page)
         c.eq('거대 수치: 화면 A 소진일', txt(page, '#aDays'), '6,666,660일')
         c.eq('거대 수치: 화면 A 남는 양', txt(page, '#aLeft'), '999,992.25kg')
         c.eq('거대 수치: 화면 A 실제 단가', txt(page, '#aTrue'), won(999999999 / 6750 * 100))
+        c.check('거대 수치: 큰 숫자 폭 안에 맞음', page.evaluate("(() => { const e = document.getElementById('resultBig'); return e.scrollWidth <= e.clientWidth + 1; })()"), True)
         no_bad_numbers(c, page, '거대 수치')
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="dogDry"]')
 
         # 하루 급여량이 매우 크면 둘 다 기한 내 완식 → 표시 단가로 승부(A 승)
+        ensure_step1(page)
         page.fill('#daily', '1000000')
         r = comp(page)
         c.eq('초대량 급여: A 소진일 1일', r['cards']['a']['consumptionDays'], 1)
         c.eq('초대량 급여: A 남는 양 0', r['cards']['a']['leftoverG'], 0)
         c.eq('초대량 급여: A 승', r['verdict']['winner'], 'A')
-        c.eq('초대량 급여: 판정', txt(page, '#verdictMain'), 'A · 대용량 12kg이 실제 100g당 ₩325 더 저렴')
-        c.eq('초대량 급여: A 배지', txt(page, '#aBadges'), '실제 100g당 더 저렴 · 기한 내 완식')
+        show_result(page)
+        open_folds(page)
+        c.eq('초대량 급여: 결과 라벨 A · 100g당', txt(page, '#resultLabel'), 'A · 100g당')
+        c.eq('초대량 급여: 큰 숫자 ₩742', txt(page, '#resultBig'), won(89000 / 12000 * 100))
+        c.eq('초대량 급여: 판정', txt(page, '#verdictMain'), 'B보다 100g당 ₩325 더 저렴')
+        c.eq('초대량 급여: A 줄', txt(page, '#aLine'), '기한 내 완식 · ₩742')
+        c.eq('초대량 급여: A 배지 없음', txt(page, '#aBadges'), '')
         c.eq('초대량 급여: B 배지', txt(page, '#bBadges'), '기한 내 완식')
         c.eq('초대량 급여: 소진일 1일', txt(page, '#aDays'), '1일')
+        open_settings(page)
         page.click('#presetChips .chip[data-preset="dogDry"]')
 
         # 개봉일 변경 → 소진 예정일 이동
+        ensure_step1(page)
         page.fill('#openDate', '2027-01-01')
         r = comp(page)
         c.eq('개봉일 변경: A 소진 예정일 2027-03-22', r['cards']['a']['finishDate'], '2027-03-22')
         c.eq('개봉일 변경: B 소진 예정일 2027-01-21', r['cards']['b']['finishDate'], '2027-01-21')
+        show_result(page)
+        open_folds(page)
         c.contains('개봉일 변경: 화면 A 소진일', txt(page, '#aFinish'), '2027년 3월 22일')
 
         c.eq('페이지 예외 0', h['page_errors'], [])
@@ -1417,10 +1751,148 @@ def t12(browser, c, shots):
         h2['ctx'].close()
 
 
+# ---------------------------------------------------------------------------
+# ⑬ 2스텝 전환(확인 → 결과 → 다시 입력) · 접이식 · 입력값 localStorage 복원
+# ---------------------------------------------------------------------------
+def t13(browser, c, shots):
+    h = open_page(browser, viewport={'width': 390, 'height': 844}, dsf=2)
+    page = h['page']
+    try:
+        # 1) 시작 상태: 1 / 2 입력 화면, 접이식 닫힘, 부연 문구 없음
+        c.eq('시작: Step 1 표시', page.locator('#stepInput').is_visible(), True)
+        c.eq('시작: Step 2 숨김', page.locator('#stepResult').is_hidden(), True)
+        c.eq('시작: 단계 표시 1 / 2', txt(page, '#stepTag'), '1 / 2')
+        c.eq('시작: 확인 버튼 문구', txt(page, '#confirmBtn'), '확인')
+        c.eq('시작: 세부 설정 접힘', page.evaluate("document.getElementById('moreSettings').open"), False)
+        c.eq('시작: 자세히 접힘', page.evaluate("document.getElementById('detailFold').open"), False)
+        t1text = body_text(page)
+        c.check('Step 1: 부연 고지 없음', '단순 참고용' not in t1text and '보관 일수는' not in t1text and '비공식 독립 도구' not in t1text, t1text[:200])
+        c.check('Step 1: 면책/소개 문구 없음', '참고용 계산' not in t1text and '비공식' not in t1text, None)
+        c.eq('Step 1: H1은 시각적으로 숨김(sr-only)', 'sr-only' in (page.locator('#pageTitle').get_attribute('class') or ''), True)
+
+        # 2) 입력 → 확인 → 결과
+        page.fill('#daily', '120')
+        page.fill('#keepDays', '30')
+        page.fill('#aValue', '8')
+        page.fill('#aPrice', '61000')
+        page.fill('#bValue', '2.5')
+        page.fill('#bPrice', '24000')
+        page.wait_for_timeout(60)
+        c.eq('확인 전엔 결과 숨김', page.locator('#stepResult').is_hidden(), True)
+        page.click('#confirmBtn')
+        page.wait_for_function('document.getElementById("stepResult").hidden === false')
+        page.wait_for_timeout(120)
+        c.eq('확인 → Step 2 표시', page.locator('#stepResult').is_visible(), True)
+        c.eq('확인 → Step 1 숨김', page.locator('#stepInput').is_hidden(), True)
+        c.eq('확인 → 단계 표시 2 / 2', txt(page, '#stepTag'), '2 / 2')
+        c.eq('확인 → body data-step result', page.evaluate('document.body.dataset.step'), 'result')
+        c.eq('확인 → 결과 섹션 포커스', page.evaluate('document.activeElement && document.activeElement.id'), 'stepResult')
+        c.eq('확인 → 결과 라벨', txt(page, '#resultLabel'), 'B · 100g당')
+        c.eq('확인 → 큰 숫자 ₩960', txt(page, '#resultBig'), won(24000 / 2500 * 100))
+        c.eq('확인 → 한 줄 비교', txt(page, '#verdictMain'), 'A보다 100g당 ₩734 더 저렴')
+        c.eq('확인 → 카드 A 배지 4.4kg 남음', txt(page, '#aBadges'), '4.4kg 남음')
+        c.eq('확인 → 카드 A 줄', txt(page, '#aLine'), '표시 ₩763 → 실제 ₩1,694')
+        c.eq('확인 → 카드 B 줄', txt(page, '#bLine'), '기한 내 완식 · ₩960')
+        c.eq('확인 → 자세히 접힌 채', page.evaluate("document.getElementById('detailFold').open"), False)
+        t2text = body_text(page)
+        c.not_contains('Step 2 첫 화면에 상세 숨김(하루 식비)', t2text, '하루 식비')
+        c.not_contains('Step 2 첫 화면에 상세 숨김(면책)', t2text, '단순 참고용 계산입니다')
+
+        # 3) 자세히 보기 접이식 열기/닫기
+        page.click('#detailFold > summary')
+        page.wait_for_timeout(80)
+        c.eq('자세히 보기 클릭 → 펼침', page.evaluate("document.getElementById('detailFold').open"), True)
+        c.contains('자세히 보기 펼침 → 하루 식비', body_text(page), '하루 식비')
+        c.contains('자세히 보기 펼침 → 면책', body_text(page), '단순 참고용 계산입니다')
+        c.eq('자세히 보기 펼침 → 조건 링크 복사', txt(page, '#copyLinkBtn'), '조건 링크 복사')
+        page.click('#detailFold > summary')
+        page.wait_for_timeout(80)
+        c.eq('자세히 보기 다시 클릭 → 접힘', page.evaluate("document.getElementById('detailFold').open"), False)
+
+        # 4) ← 다시 입력 → Step 1 복귀, 입력값 유지
+        page.click('#backBtn')
+        page.wait_for_function('document.getElementById("stepInput").hidden === false')
+        page.wait_for_timeout(80)
+        c.eq('다시 입력 → Step 1 표시', page.locator('#stepInput').is_visible(), True)
+        c.eq('다시 입력 → Step 2 숨김', page.locator('#stepResult').is_hidden(), True)
+        c.eq('다시 입력 → 단계 표시 1 / 2', txt(page, '#stepTag'), '1 / 2')
+        c.eq('다시 입력 → body data-step input', page.evaluate('document.body.dataset.step'), 'input')
+        c.eq('다시 입력 → 하루 급여량 유지 120', page.locator('#daily').input_value(), '120')
+        c.eq('다시 입력 → 소진기한 유지 30', page.locator('#keepDays').input_value(), '30')
+        c.eq('다시 입력 → A 용량 유지 8', page.locator('#aValue').input_value(), '8')
+        c.eq('다시 입력 → A 가격 유지 61,000', page.locator('#aPrice').input_value(), '61,000')
+        c.eq('다시 입력 → B 용량 유지 2.5', page.locator('#bValue').input_value(), '2.5')
+        c.eq('다시 입력 → B 가격 유지 24,000', page.locator('#bPrice').input_value(), '24,000')
+        s = st(page)
+        c.eq('다시 입력 → 상태 유지 daily', s['daily'], 120)
+        c.eq('다시 입력 → 상태 유지 a.grams', s['a']['grams'], 8000)
+        c.eq('다시 입력 → 상태 유지 b.price', s['b']['price'], 24000)
+
+        # 5) Enter 키로도 확인 동작
+        page.locator('#daily').press('Enter')
+        page.wait_for_function('document.getElementById("stepResult").hidden === false')
+        c.eq('Enter 키 → Step 2 표시', page.locator('#stepResult').is_visible(), True)
+        c.eq('Enter 키 → 결과 유지', txt(page, '#resultBig'), won(24000 / 2500 * 100))
+        page.click('#backBtn')
+        page.wait_for_function('document.getElementById("stepInput").hidden === false')
+
+        # 6) 입력값 localStorage 저장 + 새 페이지(같은 브라우저)에서 자동 복원
+        stored = page.evaluate('localStorage.getItem("pfc.inputs")')
+        c.check('localStorage pfc.inputs 저장됨', bool(stored), str(stored)[:80])
+        if stored:
+            sd = json.loads(stored)
+            c.eq('저장된 daily 120', sd.get('daily'), 120)
+            c.eq('저장된 keep 30', sd.get('keep'), 30)
+            c.eq('저장된 a.grams 8000', (sd.get('a') or {}).get('grams'), 8000)
+            c.eq('저장된 b.price 24000', (sd.get('b') or {}).get('price'), 24000)
+
+        p2 = h['ctx'].new_page()
+        p2_errors = []
+        p2_console = []
+        p2.on('pageerror', lambda e: p2_errors.append(str(e)))
+        p2.on('console', lambda m: p2_console.append(m.text) if m.type == 'error' else None)
+        p2.goto(f'{BASE}/?today={TODAY}', wait_until='load')
+        wait_ready(p2)
+        s2 = st(p2)
+        c.eq('새 페이지 복원: daily', s2['daily'], 120)
+        c.eq('새 페이지 복원: keep', s2['keep'], 30)
+        c.eq('새 페이지 복원: a.grams', s2['a']['grams'], 8000)
+        c.eq('새 페이지 복원: a.price', s2['a']['price'], 61000)
+        c.eq('새 페이지 복원: b.grams', s2['b']['grams'], 2500)
+        c.eq('새 페이지 복원: b.price', s2['b']['price'], 24000)
+        c.eq('새 페이지 복원: 입력칸 daily', p2.locator('#daily').input_value(), '120')
+        c.eq('새 페이지 복원: 입력칸 aPrice', p2.locator('#aPrice').input_value(), '61,000')
+        c.eq('새 페이지 복원: Step 1 부터', txt(p2, '#stepTag'), '1 / 2')
+        c.eq('새 페이지 복원: Step 1 표시', p2.locator('#stepInput').is_visible(), True)
+        p2.click('#confirmBtn')
+        p2.wait_for_function('document.getElementById("stepResult").hidden === false')
+        c.eq('새 페이지 복원: 결과 큰 숫자 ₩960', txt(p2, '#resultBig'), won(24000 / 2500 * 100))
+        c.eq('새 페이지 복원: 결과 한 줄 비교', txt(p2, '#verdictMain'), 'A보다 100g당 ₩734 더 저렴')
+        c.eq('새 페이지: 페이지 예외 0', p2_errors, [])
+        c.eq('새 페이지: 콘솔 오류 0', p2_console, [])
+        p2.close()
+
+        # 7) 결과 화면에서도 언어 전환이 즉시 반영
+        show_result(page)
+        page.click('.lang-btn[data-lang="en"]')
+        page.wait_for_function('document.documentElement.lang === "en"')
+        page.wait_for_timeout(150)
+        c.eq('결과 화면 언어 전환: 결과 라벨', txt(page, '#resultLabel'), 'B · per 100g')
+        c.eq('결과 화면 언어 전환: 큰 숫자', txt(page, '#resultBig'), usd(24000 / 2500 * 100))
+        c.eq('결과 화면 언어 전환: Step 2 유지', page.locator('#stepResult').is_visible(), True)
+        c.contains('결과 화면 언어 전환: 다시 입력 라벨', txt(page, '#backBtn'), 'Edit inputs')
+        c.check('결과 화면 언어 전환: 화살표 유지', '←' in txt(page, '#backBtn'), txt(page, '#backBtn'))
+
+        c.eq('페이지 예외 0', h['page_errors'], [])
+        c.eq('콘솔 오류 0', h['console_errors'], [])
+    finally:
+        h['ctx'].close()
+
+
 def main():
     global BASE
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
-    for stale in ['mobile-390-top.png', 'mobile-390-compare.png', 'desktop-1280-top.png', 'desktop-1280-en.png']:
+    for stale in SHOT_NAMES:
         f = SHOT_DIR / stale
         if f.exists():
             f.unlink()
@@ -1429,7 +1901,7 @@ def main():
     print(f'[verify] serving {SITE_DIR} at {BASE}')
     print(f'[verify] screenshots → {SHOT_DIR}')
     tests = [
-        ('① 기본 시나리오 — 150g·45일 → 유효 6,750g, A 실제 ₩1,319·5.25kg 남음, B 승', t1),
+        ('① 기본 시나리오 + Step 1 위생', t1),
         ('② 하루 급여량 0g/빈칸 → 계산 불가 (NaN/Infinity 없음)', t2),
         ('③ 유통기한 과거·당일·10일 단축 → 계산 불가 및 유효 소비량 반영', t3),
         ('④ 카드 용량 단위 토글(g/kg)·쉼표 가격', t4),
@@ -1439,8 +1911,9 @@ def main():
         ('⑧ 조건 링크 복사·URL 복원·잘못된 파라미터 방어', t8),
         ('⑨ AI 티/내부 문구 비노출·법적 고지 모달·i18n 키 무결성', t9),
         ('⑩ PWA(manifest·아이콘·서비스 워커·캐시)·Cloudflare 준비 파일', t10),
-        ('⑪ 레이아웃(390 모바일/1280 데스크톱)·가로 스크롤 0·콘솔 오류 0·스크린샷 4장', t11),
+        ('⑪ 레이아웃(390×844/1280×800, Step1·2)·가로/세로 넘침 0·₩ 글리프·스크린샷 4장', t11),
         ('⑫ 경계값 — 동률·0원·카드별 계산 불가·거대 수치·날짜 경계', t12),
+        ('⑬ 2스텝 전환(확인→결과→다시 입력)·접이식·입력값 localStorage 복원', t13),
     ]
     try:
         with sync_playwright() as p:
@@ -1458,6 +1931,7 @@ def main():
         'generatedAt': datetime.now(KST).isoformat(timespec='seconds'),
         'siteDir': str(SITE_DIR),
         'screenshotDir': str(SHOT_DIR),
+        'cacheName': CACHE_NAME,
         'total': len(RESULTS),
         'passed': passed,
         'failed': len(RESULTS) - passed,
