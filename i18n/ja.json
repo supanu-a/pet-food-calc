@@ -1,0 +1,122 @@
+{
+  "locale": "ja-JP",
+  "meta": {
+    "title": "ペットフード計算機 | 開封後の消費日数・実質100g単価を比較",
+    "description": "犬・猫のフードやおやつの開封後の消費日数、余る量、捨てる分まで反映した実質100gあたりの価格をA/Bで比較します。"
+  },
+  "brand": "ペットフード計算機",
+  "skip": "本文へスキップ",
+  "legalAria": "法的情報",
+  "loadError": "ページを読み込めませんでした。再読み込みしてください。",
+  "hero": {
+    "eyebrow": "開封後の消費日数・実質単価",
+    "h1": "大容量は本当に安い？",
+    "lede": "開封後の消費日数と捨てる量まで反映した実質単価。"
+  },
+  "unitSystem": {
+    "aria": "単位系",
+    "metric": "g·kg",
+    "imperial": "oz·lb"
+  },
+  "langAria": "言語",
+  "step1": "基本の給与条件",
+  "step2": "A vs B 比較",
+  "pet": {
+    "label": "ペット",
+    "dog": "犬",
+    "cat": "猫"
+  },
+  "preset": {
+    "label": "種類別プリセット",
+    "dogDry": "ドライフード(犬)",
+    "catDry": "ドライフード(猫)",
+    "treat": "おやつ・トリーツ",
+    "wetCan": "ウェット缶"
+  },
+  "daily": {
+    "label": "1日の給与量",
+    "unit": "g",
+    "presetsAria": "1日の給与量プリセット"
+  },
+  "open": {
+    "label": "開封日"
+  },
+  "keep": {
+    "label": "開封後の推奨消費期限",
+    "unit": "日"
+  },
+  "expiry": {
+    "label": "賞味期限",
+    "optional": "（任意）"
+  },
+  "keepNote": "保存日数は一般的な目安・メーカー表示を優先",
+  "copyLink": "条件リンクをコピー",
+  "copied": "コピーしました",
+  "copyAria": "現在の条件のリンクをコピー",
+  "card": {
+    "namePlaceholder": "名前（任意）",
+    "nameAria": "{letter} 商品名",
+    "capacity": "容量",
+    "price": "価格",
+    "unitAria": "{letter} 容量の単位",
+    "showPer100": "表示100gあたり",
+    "showPerLb": "表示1lbあたり",
+    "truePer100": "実質100gあたり",
+    "truePerLb": "実質1lbあたり",
+    "consumeDays": "消費予定日数",
+    "daysUnit": "{n}日",
+    "finishOn": "{date} 消費",
+    "leftover": "余る量",
+    "finished": "期限内に完食",
+    "dailyCost": "1日のコスト",
+    "invalid": "計算不可"
+  },
+  "unitShort": {
+    "metric": "100g",
+    "imperial": "lb"
+  },
+  "badge": {
+    "winnerFinish": "実質{unit}あたりが安い・期限内に完食",
+    "winnerLeft": "実質{unit}あたりが安い・余り {w}",
+    "warnLeft": "期限内に{w}残る・小分けが有利",
+    "tie": "実質単価が同じ",
+    "okFinish": "期限内に完食"
+  },
+  "verdict": {
+    "winner": "{letter}・{name}の方が実質{unit}あたり{diff}安い",
+    "winnerNoName": "{letter}の方が実質{unit}あたり{diff}安い",
+    "tie": "2つの実質{unit}あたり価格は同じ",
+    "invalid": "計算不可",
+    "reasonDaily": "1日の給与量が0g",
+    "reasonKeep": "推奨消費期限が0日",
+    "reasonOpen": "開封日なし",
+    "reasonExpiry": "賞味期限が開封日より前",
+    "reasonCard": "{letter}の入力値を確認"
+  },
+  "footer": {
+    "disclaimer1": "あくまで参考用の計算です。保存期間・給与量は商品表示と獣医師の案内を基準にしてください。",
+    "disclaimer2": "非公式の独立ツール・入力値はサーバーに送信されません。",
+    "privacy": "プライバシーポリシー",
+    "terms": "利用規約",
+    "contact": "お問い合わせ"
+  },
+  "legal": {
+    "close": "閉じる",
+    "privacyTitle": "プライバシーポリシー",
+    "privacyBody": "このツールには会員登録・ログインがなく、入力した給与量・価格・日付などをサーバーへ送信・保存しません。計算はすべて利用者のブラウザ内で行われます。\n言語・単位設定を記憶するためにブラウザの保存領域（localStorage）を使用し、この値はサーバーへ送信されません。\n今後広告（Google AdSenseなど）を掲載する場合、第三者の広告事業者がCookieを使用することがあります。ブラウザの設定からCookieの保存を拒否・削除できます。",
+    "termsTitle": "利用規約",
+    "termsBody": "このツールはペットフード・おやつの単価と消費日数を概算する参考用サービスです。計算結果の正確性・完全性を保証しません。\n実際の給与量と保存期間は商品パッケージの表示と獣医師の案内を基準に判断してください。本ツールの利用により生じた損害について運営者は責任を負いません。\nサービス内容は予告なく変更・終了することがあります。",
+    "contactTitle": "お問い合わせ",
+    "contactBody": "ご利用中の不具合や修正のご要望は、下記のGitHubリポジトリのIssuesへお寄せください。\nhttps://github.com/supanu-a/pet-food-calc/issues"
+  },
+  "names": {
+    "dogDryA": "大容量 12kg",
+    "dogDryB": "小分け 3kg",
+    "catDryA": "大容量 10kg",
+    "catDryB": "小分け 2kg",
+    "treatA": "大容量 1kg",
+    "treatB": "小分け 200g",
+    "wetA": "24缶ケース",
+    "wetB": "6缶"
+  }
+}

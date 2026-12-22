@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>사료·간식 계산기 | 개봉 후 소진일 · 실제 g당 단가 비교</title>
+  <meta name="description" content="강아지·고양이 사료와 간식의 개봉 후 소진일, 남는 양, 버림까지 반영한 실제 100g당 가격을 A/B로 비교합니다.">
+  <meta name="robots" content="index,follow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="사료·간식 계산기">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="사료·간식 계산기 | 개봉 후 소진일 · 실제 g당 단가 비교">
+  <meta property="og:description" content="강아지·고양이 사료와 간식의 개봉 후 소진일, 남는 양, 버림까지 반영한 실제 100g당 가격을 A/B로 비교합니다.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="사료·간식 계산기 | 대용량이 진짜 싼가?">
+  <meta name="twitter:description" content="개봉 후 소진일과 버려지는 양까지 반영한 실제 100g당 단가 비교.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230e7a70'/%3E%3Cg fill='%23fff7ea'%3E%3Ccircle cx='19' cy='23' r='5.4'/%3E%3Ccircle cx='28' cy='16' r='5.8'/%3E%3Ccircle cx='38' cy='16' r='5.8'/%3E%3Ccircle cx='47' cy='23' r='5.4'/%3E%3Cpath d='M32 28c-6.6 0-13 7-13 13 0 4.4 3.6 6.8 7.4 6.8 2.4 0 3.6-1 5.6-1s3.2 1 5.6 1c3.8 0 7.4-2.4 7.4-6.8 0-6-6.4-13-13-13z'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='9' fill='%23f4a53e'/%3E%3C/svg%3E">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0e7a70">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="사료·간식 계산기">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#conditions" data-i18n="skip">본문 바로가기</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <circle cx="6.4" cy="8.6" r="2.1"/>
+            <circle cx="10.2" cy="5.6" r="2.2"/>
+            <circle cx="14.2" cy="5.6" r="2.2"/>
+            <circle cx="18" cy="8.8" r="2.1"/>
+            <path d="M12.2 10.6c-2.6 0-5.2 2.9-5.2 5.4 0 1.9 1.5 2.9 3 2.9 1 0 1.5-.4 2.2-.4s1.2.4 2.2.4c1.5 0 3-1 3-2.9 0-2.5-2.6-5.4-5.2-5.4z"/>
+          </svg>
+        </span>
+        <span class="brand-name" data-i18n="brand">사료·간식 계산기</span>
+      </div>
+      <div class="header-tools">
+        <div class="seg unit-system" role="group" aria-label="단위 체계" data-i18n-aria="unitSystem.aria">
+          <button type="button" class="seg-btn active" id="unitMetric" data-system="metric" aria-pressed="true" data-i18n="unitSystem.metric">g·kg</button>
+          <button type="button" class="seg-btn" id="unitImperial" data-system="imperial" aria-pressed="false" data-i18n="unitSystem.imperial">oz·lb</button>
+        </div>
+        <nav class="lang-switch" aria-label="언어" data-i18n-aria="langAria">
+          <button type="button" class="lang-btn active" data-lang="ko" aria-pressed="true">KO</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" class="lang-btn" data-lang="ja" aria-pressed="false">JA</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="loadError" class="banner-error" role="alert" hidden></div>
+
+    <section class="hero">
+      <p class="eyebrow" data-i18n="hero.eyebrow">개봉 후 소진일 · 실제 단가 비교</p>
+      <h1 data-i18n="hero.h1">대용량이 진짜 싼가?</h1>
+      <p class="lede" data-i18n="hero.lede">개봉 후 소진일과 버려지는 양까지 반영한 실제 단가.</p>
+    </section>
+
+    <!-- ===== 1. 기본 급여 조건 ===== -->
+    <section class="panel conditions" id="conditions" aria-labelledby="condTitle">
+      <div class="panel-head">
+        <h2 id="condTitle"><span class="step-no" aria-hidden="true">1</span><span data-i18n="step1">기본 급여 조건</span></h2>
+      </div>
+
+      <div class="cond-grid">
+        <div class="cond-block">
+          <span class="field-label" id="petLabel" data-i18n="pet.label">반려동물</span>
+          <div class="chips" role="group" aria-labelledby="petLabel" id="petChips">
+            <button type="button" class="chip on" data-pet="dog" aria-pressed="true">
+              <span class="chip-dot" aria-hidden="true"></span><span data-i18n="pet.dog">강아지</span>
+            </button>
+            <button type="button" class="chip" data-pet="cat" aria-pressed="false">
+              <span class="chip-dot" aria-hidden="true"></span><span data-i18n="pet.cat">고양이</span>
+            </button>
+          </div>
+          <span class="field-label mt" id="presetLabel" data-i18n="preset.label">종류별 프리셋</span>
+          <div class="chips presets" role="group" aria-labelledby="presetLabel" id="presetChips">
+            <button type="button" class="chip preset on" data-preset="dogDry" aria-pressed="true" data-i18n="preset.dogDry">건사료(강아지)</button>
+            <button type="button" class="chip preset" data-preset="catDry" aria-pressed="false" data-i18n="preset.catDry">건사료(고양이)</button>
+            <button type="button" class="chip preset" data-preset="treat" aria-pressed="false" data-i18n="preset.treat">간식·트릿</button>
+            <button type="button" class="chip preset" data-preset="wetCan" aria-pressed="false" data-i18n="preset.wetCan">습식 캔</button>
+          </div>
+        </div>
+
+        <div class="cond-block daily-block">
+          <label class="field-label" for="daily" data-i18n="daily.label">하루 급여량</label>
+          <div class="input-with-suffix">
+            <input id="daily" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="150">
+            <span class="suffix" data-i18n="daily.unit">g</span>
+          </div>
+          <div class="mini-presets" role="group" aria-label="하루 급여량 프리셋" data-i18n-aria="daily.presetsAria" id="dailyPresets">
+            <button type="button" data-daily="50">50g</button>
+            <button type="button" data-daily="100">100g</button>
+            <button type="button" data-daily="150" class="on">150g</button>
+            <button type="button" data-daily="200">200g</button>
+            <button type="button" data-daily="300">300g</button>
+          </div>
+        </div>
+
+        <div class="cond-block dates-block">
+          <div class="date-field">
+            <label class="field-label" for="openDate" data-i18n="open.label">개봉일</label>
+            <div class="date-wrap">
+              <input id="openDate" type="date" value="2026-12-22">
+              <span class="date-ph" aria-hidden="true">YYYY-MM-DD</span>
+            </div>
+          </div>
+          <div class="date-field">
+            <label class="field-label" for="keepDays" data-i18n="keep.label">개봉 후 권장 소비기한</label>
+            <div class="input-with-suffix">
+              <input id="keepDays" type="text" inputmode="numeric" autocomplete="off" value="45">
+              <span class="suffix" data-i18n="keep.unit">일</span>
+            </div>
+          </div>
+          <div class="date-field">
+            <label class="field-label" for="expiryDate"><span data-i18n="expiry.label">포장 유통기한</span> <span class="opt" data-i18n="expiry.optional">선택</span></label>
+            <div class="date-wrap">
+              <input id="expiryDate" type="date" value="">
+              <span class="date-ph" aria-hidden="true">YYYY-MM-DD</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="keep-note"><span class="note-dot" aria-hidden="true"></span><span data-i18n="keepNote">보관 일수는 일반 권장치 · 제조사 표시 기준 우선</span></p>
+    </section>
+
+    <!-- ===== 2. A vs B 비교 ===== -->
+    <section class="compare" id="compare" aria-labelledby="compareTitle">
+      <div class="compare-head">
+        <h2 id="compareTitle"><span class="step-no" aria-hidden="true">2</span><span data-i18n="step2">A vs B 비교</span></h2>
+        <button type="button" class="btn-copy" id="copyLinkBtn" aria-label="현재 조건 링크 복사" data-i18n-aria="copyAria">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.1.1l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7"/>
+            <path d="M14 11a5 5 0 0 0-7.1-.1l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>
+          </svg>
+          <span data-i18n="copyLink">조건 링크 복사</span>
+        </button>
+      </div>
+
+      <div class="verdict" id="verdictBar" data-state="win">
+        <span class="verdict-mark" aria-hidden="true"></span>
+        <div class="verdict-text">
+          <p class="verdict-main" id="verdictMain" aria-live="polite">—</p>
+          <p class="verdict-reason" id="verdictReason" hidden></p>
+        </div>
+      </div>
+
+      <div class="cards">
+        <!-- Card A -->
+        <article class="card" id="cardA" data-letter="A">
+          <header class="card-head">
+            <span class="letter" aria-hidden="true">A</span>
+            <input class="name-input" id="aName" type="text" maxlength="40" autocomplete="off" placeholder="이름 (선택)" aria-label="A 제품 이름">
+          </header>
+          <div class="card-inputs">
+            <div class="cfield cfield-cap">
+              <label class="field-label" for="aValue" data-i18n="card.capacity">용량</label>
+              <div class="input-with-seg">
+                <input id="aValue" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="12">
+                <div class="seg unit-toggle" role="group" id="aUnitGroup" aria-label="A 용량 단위">
+                  <button type="button" class="seg-btn active" data-card="a" data-unit="kg" aria-pressed="true">kg</button>
+                  <button type="button" class="seg-btn" data-card="a" data-unit="g" aria-pressed="false">g</button>
+                </div>
+              </div>
+            </div>
+            <div class="cfield cfield-price">
+              <label class="field-label" for="aPrice" data-i18n="card.price">가격</label>
+              <div class="input-with-prefix">
+                <span class="prefix" id="aCur" aria-hidden="true">₩</span>
+                <input id="aPrice" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="89000">
+              </div>
+            </div>
+          </div>
+          <dl class="metrics">
+            <div class="metric">
+              <dt class="lbl-show-per">표시 100g당</dt>
+              <dd id="aShowPer">—</dd>
+            </div>
+            <div class="metric">
+              <dt data-i18n="card.consumeDays">예상 소진일</dt>
+              <dd><span id="aDays">—</span><span class="metric-sub" id="aFinish"></span></dd>
+            </div>
+            <div class="metric">
+              <dt data-i18n="card.leftover">남는 양</dt>
+              <dd id="aLeft">—</dd>
+            </div>
+            <div class="metric metric-true">
+              <dt class="lbl-true-per">실제 100g당</dt>
+              <dd id="aTrue">—</dd>
+            </div>
+            <div class="metric">
+              <dt data-i18n="card.dailyCost">하루 식비</dt>
+              <dd id="aDaily">—</dd>
+            </div>
+          </dl>
+          <div class="badges" id="aBadges"></div>
+        </article>
+
+        <!-- Card B -->
+        <article class="card" id="cardB" data-letter="B">
+          <header class="card-head">
+            <span class="letter" aria-hidden="true">B</span>
+            <input class="name-input" id="bName" type="text" maxlength="40" autocomplete="off" placeholder="이름 (선택)" aria-label="B 제품 이름">
+          </header>
+          <div class="card-inputs">
+            <div class="cfield cfield-cap">
+              <label class="field-label" for="bValue" data-i18n="card.capacity">용량</label>
+              <div class="input-with-seg">
+                <input id="bValue" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="3">
+                <div class="seg unit-toggle" role="group" id="bUnitGroup" aria-label="B 용량 단위">
+                  <button type="button" class="seg-btn active" data-card="b" data-unit="kg" aria-pressed="true">kg</button>
+                  <button type="button" class="seg-btn" data-card="b" data-unit="g" aria-pressed="false">g</button>
+                </div>
+              </div>
+            </div>
+            <div class="cfield cfield-price">
+              <label class="field-label" for="bPrice" data-i18n="card.price">가격</label>
+              <div class="input-with-prefix">
+                <span class="prefix" id="bCur" aria-hidden="true">₩</span>
+                <input id="bPrice" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="32000">
+              </div>
+            </div>
+          </div>
+          <dl class="metrics">
+            <div class="metric">
+              <dt class="lbl-show-per">표시 100g당</dt>
+              <dd id="bShowPer">—</dd>
+            </div>
+            <div class="metric">
+              <dt data-i18n="card.consumeDays">예상 소진일</dt>
+              <dd><span id="bDays">—</span><span class="metric-sub" id="bFinish"></span></dd>
+            </div>
+            <div class="metric">
+              <dt data-i18n="card.leftover">남는 양</dt>
+              <dd id="bLeft">—</dd>
+            </div>
+            <div class="metric metric-true">
+              <dt class="lbl-true-per">실제 100g당</dt>
+              <dd id="bTrue">—</dd>
+            </div>
+            <div class="metric">
+              <dt data-i18n="card.dailyCost">하루 식비</dt>
+              <dd id="bDaily">—</dd>
+            </div>
+          </dl>
+          <div class="badges" id="bBadges"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p data-i18n="footer.disclaimer1">단순 참고용 계산입니다. 보관 기한·급여량은 제품 표시와 수의사 안내를 기준으로 합니다.</p>
+      <p data-i18n="footer.disclaimer2">비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다.</p>
+      <nav class="legal-links" aria-label="법적 고지" data-i18n-aria="legalAria">
+        <button type="button" class="link-btn" data-legal="privacy" data-i18n="footer.privacy">개인정보처리방침</button>
+        <span class="sep" aria-hidden="true">·</span>
+        <button type="button" class="link-btn" data-legal="terms" data-i18n="footer.terms">이용약관</button>
+        <span class="sep" aria-hidden="true">·</span>
+        <button type="button" class="link-btn" data-legal="contact" data-i18n="footer.contact">문의</button>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- ===== 법적 고지 모달 ===== -->
+  <div class="modal-backdrop" id="legalModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+      <header class="modal-head">
+        <h2 id="legalModalTitle">개인정보처리방침</h2>
+        <button type="button" class="modal-close" id="legalClose" aria-label="닫기" data-i18n-aria="legal.close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab active" role="tab" aria-selected="true" data-legal="privacy" data-i18n="footer.privacy">개인정보처리방침</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-legal="terms" data-i18n="footer.terms">이용약관</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-legal="contact" data-i18n="footer.contact">문의</button>
+      </div>
+      <div class="modal-body" id="legalBody" role="tabpanel"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

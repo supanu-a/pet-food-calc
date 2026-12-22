@@ -1,0 +1,122 @@
+{
+  "locale": "en-US",
+  "meta": {
+    "title": "Pet Food Calculator | Days to Finish & True Price per 100g",
+    "description": "Compare dog and cat food and treats side by side: days to finish after opening, leftover amount, and the true price per 100g including what gets thrown away."
+  },
+  "brand": "Pet Food Calculator",
+  "skip": "Skip to content",
+  "legalAria": "Legal",
+  "loadError": "Could not load the page. Please refresh.",
+  "hero": {
+    "eyebrow": "Days to finish · true unit price",
+    "h1": "Is the big bag really cheaper?",
+    "lede": "True price per 100g — including what gets thrown away after opening."
+  },
+  "unitSystem": {
+    "aria": "Unit system",
+    "metric": "g·kg",
+    "imperial": "oz·lb"
+  },
+  "langAria": "Language",
+  "step1": "Feeding basics",
+  "step2": "A vs B",
+  "pet": {
+    "label": "Pet",
+    "dog": "Dog",
+    "cat": "Cat"
+  },
+  "preset": {
+    "label": "Quick presets",
+    "dogDry": "Dry food (dog)",
+    "catDry": "Dry food (cat)",
+    "treat": "Treats",
+    "wetCan": "Wet cans"
+  },
+  "daily": {
+    "label": "Daily amount",
+    "unit": "g",
+    "presetsAria": "Daily amount presets"
+  },
+  "open": {
+    "label": "Opened on"
+  },
+  "keep": {
+    "label": "Recommended use period",
+    "unit": "days"
+  },
+  "expiry": {
+    "label": "Package expiry",
+    "optional": "(optional)"
+  },
+  "keepNote": "Storage days are general guidance · follow the manufacturer's label first",
+  "copyLink": "Copy link",
+  "copied": "Link copied",
+  "copyAria": "Copy link with current settings",
+  "card": {
+    "namePlaceholder": "Name (optional)",
+    "nameAria": "{letter} product name",
+    "capacity": "Size",
+    "price": "Price",
+    "unitAria": "{letter} size unit",
+    "showPer100": "Listed per 100g",
+    "showPerLb": "Listed per lb",
+    "truePer100": "True per 100g",
+    "truePerLb": "True per lb",
+    "consumeDays": "Days to finish",
+    "daysUnit": "{n} days",
+    "finishOn": "Done {date}",
+    "leftover": "Left over",
+    "finished": "Finished in time",
+    "dailyCost": "Cost per day",
+    "invalid": "Cannot calculate"
+  },
+  "unitShort": {
+    "metric": "100g",
+    "imperial": "lb"
+  },
+  "badge": {
+    "winnerFinish": "Cheaper per {unit} · finished in time",
+    "winnerLeft": "Cheaper per {unit} · {w} left",
+    "warnLeft": "{w} left after expiry · smaller bag better",
+    "tie": "Same true price",
+    "okFinish": "Finished in time"
+  },
+  "verdict": {
+    "winner": "{letter} · {name} is {diff} cheaper per {unit}",
+    "winnerNoName": "{letter} is {diff} cheaper per {unit}",
+    "tie": "Both come out to the same price per {unit}",
+    "invalid": "Cannot calculate",
+    "reasonDaily": "Daily amount is 0 g",
+    "reasonKeep": "Days to finish is 0",
+    "reasonOpen": "Open date is missing",
+    "reasonExpiry": "Expiry date is not after the open date",
+    "reasonCard": "Check the {letter} product inputs"
+  },
+  "footer": {
+    "disclaimer1": "For reference only. Storage life and feeding amounts should follow the product label and your vet's guidance.",
+    "disclaimer2": "Unofficial independent tool · nothing you enter is sent to a server.",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use",
+    "contact": "Contact"
+  },
+  "legal": {
+    "close": "Close",
+    "privacyTitle": "Privacy Policy",
+    "privacyBody": "This tool has no sign-up or login, and does not send or store the amounts, prices, or dates you enter on any server. All calculations happen inside your browser.\nYour browser's local storage (localStorage) remembers your language and unit settings; this value is never sent to a server.\nIf ads (such as Google AdSense) are shown in the future, third-party ad providers may use cookies. You can block or delete cookies in your browser settings.",
+    "termsTitle": "Terms of Use",
+    "termsBody": "This tool is a reference service that estimates unit prices and days to finish for pet food and treats. It does not guarantee that results are accurate or complete.\nActual feeding amounts and storage life should be judged by the product packaging and your veterinarian's guidance. The operator is not liable for any loss arising from use of this tool.\nThe service may change or be discontinued without notice.",
+    "contactTitle": "Contact",
+    "contactBody": "For issues or change requests, please leave a note on the GitHub repository Issues page below.\nhttps://github.com/supanu-a/pet-food-calc/issues"
+  },
+  "names": {
+    "dogDryA": "Large 12kg",
+    "dogDryB": "Small 3kg",
+    "catDryA": "Large 10kg",
+    "catDryB": "Small 2kg",
+    "treatA": "Large 1kg",
+    "treatB": "Small 200g",
+    "wetA": "24-can case",
+    "wetB": "6 cans"
+  }
+}
