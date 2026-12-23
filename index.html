@@ -195,7 +195,7 @@
                     <label class="feed-check"><input type="checkbox" id="feedRestricted"><span data-feed="restricted"></span></label>
                     <div class="sub-grid">
                     <div class="sub-field">
-                      <label class="field-label" for="feedFood" data-feed="food"></label>
+                      <label class="field-label" for="feedFood" id="feedFoodLabel" data-feed="food"></label>
                       <input class="text-input" id="feedFood" type="text" inputmode="decimal" autocomplete="off" maxlength="9">
                       <select class="text-input" id="feedFoodUnit" aria-label="kcal"><option value="kg">kcal/kg</option><option value="100g">kcal/100g</option></select>
                     </div>
@@ -210,6 +210,7 @@
                       <p class="feed-small feed-basis" id="feedBasis"></p>
                       <p class="feed-reason" id="feedReason" hidden></p>
                     </div>
+                    <p class="feed-small" id="feedRangeNote"></p>
                     <button type="button" class="feed-apply" id="feedApply" disabled></button>
                     <p class="feed-small" data-feed="disclaimer"></p>
                   </div>

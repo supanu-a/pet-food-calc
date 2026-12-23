@@ -94,7 +94,7 @@
     if (weight !== null) {
       text += ' · ' + t('now', { w: weightText(weight) });
       if (result && result.status !== 'within') {
-        text += ', ' + (result.diffKg > 0 ? '+' : '−') + weightText(Math.abs(result.diffKg));
+        text += ' (' + t('diff', { d: (result.diffKg > 0 ? '+' : '−') + weightText(Math.abs(result.diffKg)) }) + ')';
       }
     }
     $('feedCompareText').textContent = text;
@@ -116,13 +116,25 @@
     return window.Nutrition.estimate({ ...profile(), pet: ctx.pet, weightKg: profile().weight, targetKg: profile().target });
   }
 
+  /* '하루 약 238–277kcal · 사료 약 59–69g'. 사료 열량이 없으면 kcal 만. */
+  function headline(r) {
+    const parts = [t('kcalDay', { kcal: span(r.mer, (v) => num(v, 0)) })];
+    if (r.grams) parts.push(t('foodGrams', { g: span(r.grams, gramText) }));
+    return parts;
+  }
+
   function renderResult() {
     const r = estimate();
     const big = $('feedBig');
     const basis = $('feedBasis');
     if (r.mer) {
       const kcal = span(r.mer, (v) => num(v, 0)) + 'kcal';
-      big.textContent = r.grams ? span(r.grams, gramText) + 'g' : kcal;
+      big.textContent = '';
+      headline(r).forEach((part, i, all) => {
+        const node = document.createElement('span');
+        node.textContent = part + (i < all.length - 1 ? ' ·' : '');
+        big.append(i ? ' ' : '', node);
+      });
       const lines = [
         t(r.basis === 'target' ? 'basisTarget' : 'basisCurrent', { w: weightText(r.basisKg) }),
         'RER ' + num(r.rer, 0) + 'kcal × ' + span(r.factor, fixed1) + ' = ' + kcal + ' · AAHA 2021',
@@ -163,10 +175,14 @@
     document.querySelectorAll('.feed-unit').forEach((n) => { n.textContent = unitName(); });
     $('feedFoodUnit').value = p.foodUnit;
     $('feedRestricted').checked = p.restricted;
+    $('feedFoodLabel').textContent = t('food') + ' (' + (p.foodUnit === '100g' ? 'kcal/100g' : 'kcal/kg') + ')';
+    $('feedRangeNote').textContent = t('rangeNote');
     renderCompare(p);
     renderResult();
     const grams = Number.isFinite(ctx.daily) && ctx.daily > 0 ? gramText(ctx.daily) + 'g' : '—';
-    $('feedSummary').textContent = t(applied ? 'summaryAuto' : 'summaryManual', { g: grams });
+    const auto = applied ? estimate() : null;
+    const range = auto && auto.grams ? span(auto.grams, gramText) + 'g' : grams;
+    $('feedSummary').textContent = t(applied ? 'summaryAuto' : 'summaryManual', { g: applied ? range : grams });
     $('autoBadge').hidden = !applied;
   }
 

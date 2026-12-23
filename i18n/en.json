@@ -147,13 +147,13 @@
     "search": "Search breeds",
     "noMatch": "No matching breed",
     "weight": "Current weight",
-    "refTitle": "Recommended Weight (breed reference)",
-    "range": "Standard {range}",
-    "under": "Reference under {w}",
-    "upTo": "Reference up to {w}",
+    "refTitle": "Breed reference range",
+    "range": "Breed reference range {range}",
+    "under": "Breed reference range: under {w}",
+    "upTo": "Breed reference range: up to {w}",
     "now": "Now {w}",
-    "within": "Within Standard Range",
-    "outside": "Outside Standard Range",
+    "within": "Within breed reference range",
+    "outside": "Outside breed reference range",
     "noRange": "No reference range",
     "source": "Source: {org}",
     "statusLabel": "Life stage",
@@ -165,14 +165,14 @@
     "perDayEnergy": "Daily energy",
     "basisCurrent": "Based on current weight {w}",
     "basisTarget": "Based on target weight {w}",
-    "treatsZero": "Treats counted as 0 kcal",
+    "treatsZero": "Calculated with 0 kcal of treats",
     "treatsMinus": "Less {n} kcal of treats",
     "apply": "Use this amount",
     "applyValue": "Use {g} g",
     "badge": "Calculated",
     "summaryManual": "Entered {g}",
     "summaryAuto": "Calculated {g}",
-    "disclaimer": "This calculator is for reference only. Please consult your veterinarian or manufacturer for exact portions.",
+    "disclaimer": "For reference only — follow your vet or the manufacturer's guidance.",
     "sex": {
       "male": "Male",
       "female": "Female",
@@ -190,17 +190,21 @@
       "from4": "4 months or older"
     },
     "reason": {
-      "restricted": "Ask your veterinarian about portions",
+      "restricted": "Automatic calculation isn't supported for this condition. Please consult your vet",
       "weight": "Enter a weight above 0",
       "status": "Choose a life stage",
       "age": "Choose an age",
-      "target": "Vet-confirmed target weight needed. Ask your vet",
+      "target": "Weight loss needs a vet-confirmed target weight. Enter it here or talk to your vet",
       "targetHigh": "Target must be below current weight",
       "treats": "Treat calories must be 0 or more",
-      "treatsOver": "Treats meet or exceed daily energy",
+      "treatsOver": "Treats exceed the daily amount. Reduce the treats and enter again",
       "noFood": "Add food energy to get grams",
       "food": "Food energy must be above 0",
-      "growth": "Estimate only for growing pets. Confirm with your vet"
-    }
+      "growth": "Automatic calculation isn't supported for this condition. Please consult your vet"
+    },
+    "diff": "{d} vs. reference range",
+    "rangeNote": "A breed reference range is not a healthy weight or a weight-loss target.",
+    "kcalDay": "About {kcal} kcal a day",
+    "foodGrams": "about {g} g of food"
   }
 }

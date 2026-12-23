@@ -1469,7 +1469,8 @@ details.fold[open] > summary {
 .feed-bar-mark { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
 .feed-status { font-weight: 700; }
 .feed-result { padding: 10px 12px; border-radius: 12px; background: var(--card); }
-.feed-body .feed-big { font-size: 30px; font-weight: 700; line-height: 1.2; color: var(--kale); overflow-wrap: anywhere; }
+.feed-big span { display: inline-block; }
+.feed-body .feed-big { font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--kale); overflow-wrap: anywhere; }
 .feed-body .feed-small { font-size: 11px; color: var(--moss); }
 .feed-basis { white-space: pre-line; }
 .feed-body .feed-reason { margin-top: 6px; font-weight: 700; color: #9a4a12; }

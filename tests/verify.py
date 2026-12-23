@@ -2305,6 +2305,10 @@ def t16_mobile_ux_patch(browser, c, shots):
 # ---------------------------------------------------------------------------
 # ⑰~㉘ 급여량 계산 (품종 참고 범위 · AAHA 2021 RER/MER)
 # ---------------------------------------------------------------------------
+HEAD_KO = '하루 약 238–277kcal · 사료 약 59–69g'
+UNSUPPORTED_KO = '이 상태는 자동 계산을 지원하지 않아요. 수의사와 상담하세요'
+
+
 def open_feed(browser, pet='dog', **kw):
     h = open_page(browser, **kw)
     page = h['page']
@@ -2353,17 +2357,19 @@ def n01(browser, c, shots):
     try:
         c.check('RER(4kg) ≈ 198', abs(page.evaluate('window.Nutrition.rer(4)') - 197.99) < 0.01, '')
         feed(page, '4', 'neutered', '4000')
-        c.eq('g 범위 59–69g', txt(page, '#feedBig'), '59–69g')
+        c.eq('kcal·g 범위 병기', txt(page, '#feedBig'), HEAD_KO)
         c.contains('MER 238–277kcal', txt(page, '#feedBasis'), '238–277kcal')
         c.contains('RER·계수 근거', txt(page, '#feedBasis'), 'RER 198kcal × 1.2–1.4')
         c.contains('기준 체중 명시', txt(page, '#feedBasis'), '현재 체중 4.0kg 기준')
-        c.contains('간식 0 가정', txt(page, '#feedBasis'), '간식 0kcal 가정')
+        c.contains('간식 미입력', txt(page, '#feedBasis'), '간식 0kcal로 계산')
+        c.eq('면책 1줄', txt(page, '#feedPanel [data-feed="disclaimer"]'), '참고용 계산이에요. 급여량은 수의사·제조사 안내를 우선하세요.')
+        c.eq('참고 범위 안내', txt(page, '#feedRangeNote'), '품종 참고 범위는 건강 체중이나 감량 목표가 아니에요.')
         page.click('#feedApply')
         c.eq('적용값 64g', st(page)['daily'], 64)
         c.eq('입력칸 반영', page.input_value('#daily'), '64')
         c.eq('패널 접힘', page.evaluate("document.getElementById('feedPanel').open"), False)
         c.eq('배지', txt(page, '#autoBadge'), '자동 계산됨')
-        c.eq('요약', txt(page, '#feedSummary'), '자동 계산 64g')
+        c.eq('요약은 범위', txt(page, '#feedSummary'), '자동 계산 59–69g')
     finally:
         done(c, h)
 
@@ -2374,7 +2380,8 @@ def n02(browser, c, shots):
     try:
         page.select_option('#feedFoodUnit', '100g')
         feed(page, '4', 'neutered', '400')
-        c.eq('400kcal/100g 도 59–69g', txt(page, '#feedBig'), '59–69g')
+        c.eq('400kcal/100g 도 59–69g', txt(page, '#feedBig'), HEAD_KO)
+        c.contains('라벨에 단위 100g', txt(page, '#feedFoodLabel'), '사료 열량 (kcal/100g)')
     finally:
         done(c, h)
 
@@ -2393,7 +2400,7 @@ def n03(browser, c, shots):
             c.eq(f'계산 모듈 체중 {w} 거절', estimate_js(page, weightKg=w)['reason'], 'weight')
         page.click('.unit-system .seg-btn[data-system="imperial"]')
         feed(page, '8.81849')
-        c.eq('lb 입력 = 4kg', txt(page, '#feedBig'), '59–69g')
+        c.eq('lb 입력 = 4kg', txt(page, '#feedBig'), HEAD_KO)
         c.contains('lb 단위 표시', txt(page, '#feedBasis'), '8.8lb')
     finally:
         done(c, h)
@@ -2405,12 +2412,13 @@ def n04(browser, c, shots):
     try:
         feed(page, '4', 'neutered', '0')
         locked(c, page, '열량 0', '사료 열량')
-        c.eq('g 미표시(kcal 만)', txt(page, '#feedBig'), '238–277kcal')
+        c.eq('g 미표시(kcal 만)', txt(page, '#feedBig'), '하루 약 238–277kcal')
+        c.contains('라벨에 단위 kg', txt(page, '#feedFoodLabel'), '사료 열량 (kcal/kg)')
         feed(page, food='-100')
         locked(c, page, '열량 음수', '사료 열량')
         feed(page, food='')
         locked(c, page, '열량 빈칸', '사료 열량')
-        c.eq('빈칸: g 미표시', txt(page, '#feedBig'), '238–277kcal')
+        c.eq('빈칸: g 미표시', txt(page, '#feedBig'), '하루 약 238–277kcal')
         c.eq('기존 수동 급여량 유지', st(page)['daily'], 150)
     finally:
         done(c, h)
@@ -2464,7 +2472,7 @@ def n06(browser, c, shots):
         c.contains('모름 = 바깥 끝값', seen['unknown'][0], '24.9–34.0kg')
         c.eq('성별은 급여량에 영향 없음', len({v[1] for v in seen.values()}), 1)
         page.click('#feedSex button[data-value="female"]')
-        c.contains('초과 차이 텍스트', txt(page, '#feedCompareText'), '지금 31.0kg, +1.5kg')
+        c.contains('초과 차이 텍스트', txt(page, '#feedCompareText'), '품종 참고 범위 24.9–29.5kg · 지금 31.0kg (참고 범위보다 +1.5kg)')
         c.eq('범위 밖 표기', txt(page, '#feedCompareStatus'), '품종 참고 범위 밖')
         c.eq('비교 바 표시', page.locator('#feedBar').is_visible(), True)
         c.not_contains('단정 표현 없음', txt(page, '#feedCompare'), '관리 필요')
@@ -2486,7 +2494,7 @@ def n07(browser, c, shots):
                     N.compare(N.reference(find('maltese'), 'unknown'), 2)];
         }""")
         c.eq('경계 포함 · 미만 제외', r, ['within', 'within', 'below', 'above', 'above', 'within', None])
-        for bid, text in [('maltese', '참고 3.2kg 미만'), ('french-bulldog', '참고 12.7kg 미만'), ('chihuahua', '참고 2.7kg 이하')]:
+        for bid, text in [('maltese', '품종 참고 범위 3.2kg 미만'), ('french-bulldog', '품종 참고 범위 12.7kg 미만'), ('chihuahua', '품종 참고 범위 2.7kg 이하')]:
             page.select_option('#feedBreed', bid)
             feed(page, '2')
             c.contains(f'{bid}: 상한 문구', txt(page, '#feedCompareText'), text)
@@ -2523,13 +2531,13 @@ def n09(browser, c, shots):
         for age, factor in [('under4', '3.0'), ('from4', '2.0')]:
             page.click(f'#feedAge button[data-value="{age}"]')
             c.contains(f'{age} 계수 {factor}', txt(page, '#feedBasis'), f'× {factor} =')
-            locked(c, page, f'성장기 {age} 잠금', '성장기')
+            locked(c, page, f'성장기 {age} 잠금', UNSUPPORTED_KO)
         c.eq('고양이 성장 2.5', page.evaluate("window.Nutrition.factorRange('cat', 'growth')"), [2.5, 2.5])
         table = page.evaluate('window.Nutrition.FACTORS')
         c.eq('AAHA 개 계수', [table['dog'][k] for k in ['neutered', 'intact', 'inactive', 'loss']], [[1.4, 1.6], [1.6, 1.8], [1, 1.2], [1, 1]])
         c.eq('AAHA 고양이 계수', [table['cat'][k] for k in ['neutered', 'intact', 'inactive', 'loss']], [[1.2, 1.4], [1.4, 1.6], [1, 1], [0.8, 0.8]])
         feed(page, status='loss')
-        locked(c, page, '감량 잠금', '목표 체중')
+        locked(c, page, '감량 잠금', '감량은 수의사 확인 목표체중이 필요해요')
     finally:
         done(c, h)
 
@@ -2541,7 +2549,7 @@ def n10(browser, c, shots):
         feed(page, '5', 'neutered', '3500')
         c.eq('제한 전 적용 가능', page.locator('#feedApply').is_enabled(), True)
         page.check('#feedRestricted')
-        locked(c, page, '임신·질환 등', '수의사')
+        locked(c, page, '임신·질환 등', UNSUPPORTED_KO)
         c.eq('제한 시 수치 숨김', [txt(page, '#feedBig'), page.evaluate("document.getElementById('feedBasis').textContent")], ['—', ''])
         page.uncheck('#feedRestricted')
         c.eq('해제 후 가능', page.locator('#feedApply').is_enabled(), True)
@@ -2556,13 +2564,13 @@ def n11(browser, c, shots):
         page.select_option('#feedBreed', 'golden-retriever')
         feed(page, '40', 'loss', '3500')
         c.eq('목표 체중 자동 대입 없음', page.input_value('#feedTarget'), '')
-        locked(c, page, '목표 미확인', '수의사 확인 목표 체중')
+        locked(c, page, '목표 미확인', '감량은 수의사 확인 목표체중이 필요해요')
         for bad in ['0', '-5', '40', '50']:
             page.fill('#feedTarget', bad)
             locked(c, page, f'목표 {bad}')
         page.fill('#feedTarget', '32')
         rer = 70 * 32 ** 0.75
-        c.eq('개 감량 1.0 × RER(목표)', txt(page, '#feedBig'), f'{round(rer / 3500 * 1000)}g')
+        c.eq('개 감량 1.0 × RER(목표)', txt(page, '#feedBig'), f'하루 약 {round(rer):,}kcal · 사료 약 {round(rer / 3500 * 1000)}g')
         c.contains('목표 체중 기준 명시', txt(page, '#feedBasis'), '목표 체중 32.0kg 기준')
         c.eq('확인값 입력 후 적용 가능', page.locator('#feedApply').is_enabled(), True)
         r = estimate_js(page, status='loss', weightKg=6, targetKg=4.5)
@@ -2576,12 +2584,12 @@ def n12(browser, c, shots):
     page = h['page']
     try:
         feed(page, '4', 'neutered', '4000', '238')
-        locked(c, page, '간식 ≥ MER', '간식 열량이 하루 필요 열량 이상')
+        locked(c, page, '간식 ≥ MER', '간식이 하루 권장량을 넘어요. 간식량을 줄여 다시 입력하세요')
         feed(page, treats='-1')
         locked(c, page, '간식 음수', '간식')
         feed(page, treats='20')
         c.contains('간식 차감 표시', txt(page, '#feedBasis'), '간식 20kcal 제외')
-        c.eq('간식 차감 g', txt(page, '#feedBig'), '54–64g')
+        c.eq('간식 차감 g', txt(page, '#feedBig'), '하루 약 238–277kcal · 사료 약 54–64g')
 
         # 터치 타깃 · 가로 넘침 · 하단 바 겹침
         small = page.evaluate("""() => [...document.querySelectorAll('#feedPanel summary, #feedPanel button, #feedPanel select, #feedPanel input:not([type=checkbox]), #feedPanel .feed-check')]
@@ -2624,8 +2632,8 @@ def n12(browser, c, shots):
         page.uncheck('#feedRestricted')
 
         # 3개 언어
-        for lang, within, apply_text, breed in [('en', 'Within Standard Range', 'Use 59 g', 'Ragdoll'),
-                                                ('ja', '標準範囲内', 'この値を使う · 59g', 'ラグドール'),
+        for lang, within, apply_text, breed in [('en', 'Within breed reference range', 'Use 59 g', 'Ragdoll'),
+                                                ('ja', '参考範囲内', 'この値を使う · 59g', 'ラグドール'),
                                                 ('ko', '품종 참고 범위 내', '이 값으로 적용 · 59g', '랙돌')]:
             page.click(f'.lang-btn[data-lang="{lang}"]')
             page.wait_for_function(f'document.documentElement.lang === "{lang}"')
@@ -2639,7 +2647,7 @@ def n12(browser, c, shots):
             c.eq(f'{lang}: 적용 버튼', txt(page, '#feedApply'), apply_text)
             c.eq(f'{lang}: 품종명', page.locator('#feedBreed option:checked').inner_text(), breed)
             panel = txt(page, '#feedPanel')
-            for bad in ['feed.', 'v4', 'json', '{', 'undefined', 'NaN']:
+            for bad in ['feed.', 'v4', 'json', '{', 'undefined', 'NaN', '권장 체중', '표준 범위', '관리 필요', 'Recommended Weight', 'Standard Range', 'Attention Needed', '推奨体重', '標準範囲', '要管理']:
                 c.not_contains(f'{lang}: "{bad}" 없음', panel, bad)
     finally:
         done(c, h)
