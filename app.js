@@ -416,8 +416,12 @@
     const finishText = getT('card.finished');
 
     setText(prefix + 'ShowPer', showText);
-    setText(prefix + 'Days', getT('card.daysUnit', { n: fmtNum(card.consumptionDays, 0) }));
-    setText(prefix + 'Finish', getT('card.finishOn', { date: fmtDate(card.finishMs) }));
+    // 기한 안에 다 못 먹으면 '소진일'이 아니라 필요한 일수와 기한 초과를 보여 준다.
+    const over = hasWaste && card.consumptionDays > res.validDays;
+    setText(prefix + 'Days', getT(over ? 'card.overDays' : 'card.daysUnit', { n: fmtNum(card.consumptionDays, 0) }));
+    setText(prefix + 'Finish', over
+      ? getT('card.overLimit', { v: fmtNum(res.validDays, 2) })
+      : getT('card.finishOn', { date: fmtDate(card.finishMs) }));
     setText(prefix + 'Left', hasWaste ? fmtWeight(card.leftoverG) : finishText);
     setText(prefix + 'True', trueText);
     setText(prefix + 'Daily', fmtMoney(card.dailyCost));
@@ -427,15 +431,16 @@
     if (v.kind === 'a' || v.kind === 'b') role = v.kind === key ? 'winner' : 'loser';
     else if (v.kind === 'tie') role = 'tie';
 
-    const showLine = getT('rcard.showTrue', { show: showText, real: trueText });
+    const showLine = getT('rcard.showTrue', { unit: unitShort(), show: showText, real: trueText });
+    const priceText = getT('rcard.price', { unit: unitShort(), price: trueText });
 
     if (role === 'winner') {
       cardEl.classList.add('is-winner');
       if (hasWaste) {
         badgesEl.appendChild(makeBadge(leftText, 'badge-on-green'));
-        lineEl.textContent = leftText + ' · ' + trueText;
+        lineEl.textContent = leftText + ' · ' + priceText;
       } else {
-        lineEl.textContent = finishText + ' · ' + trueText;
+        lineEl.textContent = finishText + ' · ' + priceText;
       }
     } else if (role === 'loser') {
       cardEl.classList.add('is-loser');

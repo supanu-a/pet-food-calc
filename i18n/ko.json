@@ -78,6 +78,8 @@
     "truePerLb": "실제 1lb당",
     "consumeDays": "예상 소진일",
     "daysUnit": "{n}일",
+    "overDays": "{n}일 필요",
+    "overLimit": "기한 {v}일 안에 다 못 먹음",
     "finishOn": "{date} 소진",
     "leftover": "남는 양",
     "finished": "기한 내 완식",
@@ -94,7 +96,8 @@
   "rcard": {
     "who": "{letter}안",
     "left": "{w} 남음",
-    "showTrue": "표시 {show} → 실제 {real}"
+    "showTrue": "{unit}당 표시 {show} → 실제 {real}",
+    "price": "{unit}당 {price}"
   },
   "badge": {
     "winnerFinish": "실제 {unit}당 더 저렴 · 기한 내 완식",

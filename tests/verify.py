@@ -311,9 +311,9 @@ def assert_default_ko(c, page, label='default'):
     c.eq(f'{label}: 초대형 숫자 ₩1,067', txt(page, '#resultBig'), won(32000 / 3000 * 100))
     c.eq(f'{label}: 한 줄 비교', txt(page, '#verdictMain'), 'A보다 100g당 ₩252 더 저렴')
     c.eq(f'{label}: 카드 A 배지 5.25kg 남음', txt(page, '#aBadges'), '5.25kg 남음')
-    c.eq(f'{label}: 카드 A 줄', txt(page, '#aLine'), '표시 ₩742 → 실제 ₩1,319')
+    c.eq(f'{label}: 카드 A 줄', txt(page, '#aLine'), '100g당 표시 ₩742 → 실제 ₩1,319')
     c.eq(f'{label}: 카드 B 배지 없음', txt(page, '#bBadges'), '')
-    c.eq(f'{label}: 카드 B 줄', txt(page, '#bLine'), '기한 내 완식 · ₩1,067')
+    c.eq(f'{label}: 카드 B 줄', txt(page, '#bLine'), '기한 내 완식 · 100g당 ₩1,067')
     c.eq(f'{label}: 화면 표시 100g당 A ₩742', txt(page, '#aShowPer'), won(89000 / 12000 * 100))
     c.eq(f'{label}: 화면 실제 100g당 A ₩1,319', txt(page, '#aTrue'), won(89000 / 6750 * 100))
     c.eq(f'{label}: 화면 남는 양 A 5.25kg', txt(page, '#aLeft'), '5.25kg')
@@ -420,15 +420,15 @@ def t1(browser, c, shots):
 
         step2_text = body_text(page)
         for must in ['2 / 2', 'B · 100g당', '₩1,067', 'A보다 100g당 ₩252 더 저렴', '5.25kg 남음',
-                     '표시 ₩742 → 실제 ₩1,319', 'B안', '기한 내 완식 · ₩1,067', '자세히 보기', '다시 입력']:
+                     '표시 ₩742 → 실제 ₩1,319', 'B안', '기한 내 완식 · 100g당 ₩1,067', '자세히 보기', '다시 입력']:
             c.contains(f'Step 2 첫 화면 "{must}"', step2_text, must)
         for hidden_txt in ['하루 식비', '단순 참고용 계산입니다', '조건 링크 복사', '예상 소진일']:
             c.not_contains(f'Step 2 접힌 상세에 "{hidden_txt}" 숨김', step2_text, hidden_txt)
 
-        c.eq('카드 A 줄', txt(page, '#aLine'), '표시 ₩742 → 실제 ₩1,319')
+        c.eq('카드 A 줄', txt(page, '#aLine'), '100g당 표시 ₩742 → 실제 ₩1,319')
         c.eq('카드 A 배지', txt(page, '#aBadges'), '5.25kg 남음')
         c.eq('카드 A 배지 클래스 carrot', 'badge-carrot' in (page.locator('#aBadges .badge').get_attribute('class') or ''), True)
-        c.eq('카드 B 줄', txt(page, '#bLine'), '기한 내 완식 · ₩1,067')
+        c.eq('카드 B 줄', txt(page, '#bLine'), '기한 내 완식 · 100g당 ₩1,067')
         c.eq('카드 B 배지 없음', page.locator('#bBadges .badge').count(), 0)
         c.eq('승자 카드 B 강조', 'is-winner' in (page.locator('#cardB').get_attribute('class') or ''), True)
         c.eq('패자 카드 A 비강조', 'is-winner' in (page.locator('#cardA').get_attribute('class') or ''), False)
@@ -439,9 +439,9 @@ def t1(browser, c, shots):
         c.eq('상세 A 이름', txt(page, '#aDetailName'), '대용량 12kg')
         c.eq('상세 B 이름', txt(page, '#bDetailName'), '소포장 3kg')
         c.eq('화면 A: 표시 100g당 ₩742', txt(page, '#aShowPer'), '₩742')
-        c.eq('화면 A: 예상 소진일 80일', txt(page, '#aDays'), '80일')
-        c.contains('화면 A: 소진일 2027년 3월 12일', txt(page, '#aFinish'), '2027년 3월 12일')
-        c.contains('화면 A: 소진 표기', txt(page, '#aFinish'), '소진')
+        c.eq('화면 A: 예상 소진일 80일', txt(page, '#aDays'), '80일 필요')
+        c.eq('화면 A: 소진일 2027년 3월 12일', comp(page)['cards']['a']['finishDate'], '2027-03-12')
+        c.eq('화면 A: 기한 초과 표기', txt(page, '#aFinish'), '기한 45일 안에 다 못 먹음')
         c.eq('화면 A: 남는 양 5.25kg', txt(page, '#aLeft'), '5.25kg')
         c.eq('화면 A: 실제 100g당 ₩1,319', txt(page, '#aTrue'), '₩1,319')
         c.eq('화면 A: 하루 식비 ₩1,978', txt(page, '#aDaily'), '₩1,978')
@@ -586,9 +586,9 @@ def t3(browser, c, shots):
         c.eq('결과 라벨 B · 100g당', txt(page, '#resultLabel'), 'B · 100g당')
         c.eq('초대형 숫자 ₩2,133', txt(page, '#resultBig'), won(32000 / 1500 * 100))
         c.eq('판정 차이 ₩3,800', txt(page, '#verdictMain'), 'A보다 100g당 ₩3,800 더 저렴')
-        c.eq('카드 A 표시', txt(page, '#aLine'), '표시 ₩742 → 실제 ₩5,933')
+        c.eq('카드 A 표시', txt(page, '#aLine'), '100g당 표시 ₩742 → 실제 ₩5,933')
         c.eq('카드 A 경고 배지 10.5kg 남음', txt(page, '#aBadges'), '10.5kg 남음')
-        c.eq('카드 B 승자(남는 양 표기)', txt(page, '#bLine'), '1.5kg 남음 · ₩2,133')
+        c.eq('카드 B 승자(남는 양 표기)', txt(page, '#bLine'), '1.5kg 남음 · 100g당 ₩2,133')
         c.eq('카드 B 남음 배지', txt(page, '#bBadges'), '1.5kg 남음')
         c.eq('화면 A 표시 100g당 그대로 ₩742', txt(page, '#aShowPer'), '₩742')
         c.eq('화면 A 실제 ₩5,933', txt(page, '#aTrue'), won(89000 / 1500 * 100))
@@ -641,8 +641,8 @@ def t4(browser, c, shots):
         c.eq('A 12.5kg: 소진일 2027-03-16', r['cards']['a']['finishDate'], '2027-03-16')
         show_result(page)
         open_folds(page)
-        c.eq('A 12.5kg: 화면 소진일 84일', txt(page, '#aDays'), '84일')
-        c.contains('A 12.5kg: 화면 소진일 날짜', txt(page, '#aFinish'), '2027년 3월 16일')
+        c.eq('A 12.5kg: 화면 소진일 84일', txt(page, '#aDays'), '84일 필요')
+        c.eq('A 12.5kg: 화면 소진일 날짜', comp(page)['cards']['a']['finishDate'], '2027-03-16')
         c.eq('A 12.5kg: 남는 양 5.75kg', txt(page, '#aLeft'), '5.75kg')
         c.eq('A 12.5kg: 실제 단가 그대로 ₩1,319', txt(page, '#aTrue'), '₩1,319')
         c.eq('A 12.5kg: 하루 식비 그대로 ₩1,978', txt(page, '#aDaily'), '₩1,978')
@@ -700,10 +700,10 @@ def t5(browser, c, shots):
         c.eq('A 실제 1lb당 ₩5,981', txt(page, '#aTrue'), won(89000 / 6750 * 100 * PER_LB_FACTOR))
         c.eq('B 실제 1lb당 ₩4,838', txt(page, '#bTrue'), won(32000 / 3000 * 100 * PER_LB_FACTOR))
         c.eq('A 남는 양 11.57lb', txt(page, '#aLeft'), '11.57lb')
-        c.eq('A 소진일 80일 유지', txt(page, '#aDays'), '80일')
+        c.eq('A 소진일 80일 유지', txt(page, '#aDays'), '80일 필요')
         c.eq('판정 차이 ₩1,142 per lb', txt(page, '#verdictMain'), 'A보다 lb당 ₩1,142 더 저렴')
         c.eq('카드 A 경고 배지 11.57lb 남음', txt(page, '#aBadges'), '11.57lb 남음')
-        c.eq('카드 B 승자 줄 lb 기준', txt(page, '#bLine'), '기한 내 완식 · ₩4,838')
+        c.eq('카드 B 승자 줄 lb 기준', txt(page, '#bLine'), '기한 내 완식 · lb당 ₩4,838')
 
         # 카드 단위 lb → oz
         ensure_step1(page)
@@ -723,7 +723,7 @@ def t5(browser, c, shots):
         c.eq('A 400oz: 소진일 76일', r['cards']['a']['consumptionDays'], 76)
         show_result(page)
         open_folds(page)
-        c.eq('A 400oz: 화면 소진일 76일', txt(page, '#aDays'), '76일')
+        c.eq('A 400oz: 화면 소진일 76일', txt(page, '#aDays'), '76일 필요')
         c.eq('A 400oz: 남는 양 10.12lb', txt(page, '#aLeft'), f'{half_up((grams - 6750) / LB, 2):,}lb')
         c.eq('A 400oz: 실제 단가 유지', txt(page, '#aTrue'), won(89000 / 6750 * 100 * PER_LB_FACTOR))
 
@@ -787,8 +787,8 @@ def t6(browser, c, shots):
         c.eq('EN: 큰 숫자 $0.77 (23÷3000×100)', txt(page, '#resultBig'), usd(23 / 3000 * 100))
         c.eq('EN: 한 줄 비교', txt(page, '#verdictMain'), '$0.18 cheaper per 100g than A')
         c.eq('EN: A 배지', txt(page, '#aBadges'), '5.25kg left')
-        c.eq('EN: A 줄', txt(page, '#aLine'), 'Listed $0.53 → true $0.95')
-        c.eq('EN: B 줄', txt(page, '#bLine'), 'Finished in time · $0.77')
+        c.eq('EN: A 줄', txt(page, '#aLine'), 'Per 100g: listed $0.53 → true $0.95')
+        c.eq('EN: B 줄', txt(page, '#bLine'), 'Finished in time · $0.77 per 100g')
         c.eq('EN: A 표시 $0.53', txt(page, '#aShowPer'), usd(64 / 12000 * 100))
         c.eq('EN: A 실제 $0.95', txt(page, '#aTrue'), usd(64 / 6750 * 100))
         c.eq('EN: B 실제 $0.77', txt(page, '#bTrue'), usd(23 / 3000 * 100))
@@ -828,12 +828,12 @@ def t6(browser, c, shots):
         c.eq('JA: 큰 숫자', txt(page, '#resultBig'), jpy(3500 / 3000 * 100))
         c.eq('JA: 한 줄 비교', txt(page, '#verdictMain'), 'Aより100gあたり￥29安い')
         c.eq('JA: A 배지', txt(page, '#aBadges'), '5.25kg残り')
-        c.eq('JA: A 줄', txt(page, '#aLine'), '表示 ￥82 → 実質 ￥145')
+        c.eq('JA: A 줄', txt(page, '#aLine'), '100gあたり 表示 ￥82 → 実質 ￥145')
         c.check('JA: 통화 기호 ¥/￥', txt(page, '#aShowPer')[0] in ('¥', '￥') and '₩' not in txt(page, '#aShowPer'), txt(page, '#aShowPer'))
         c.eq('JA: A 표시 단가', txt(page, '#aShowPer'), jpy(9800 / 12000 * 100))
         c.eq('JA: A 실제 단가', txt(page, '#aTrue'), jpy(9800 / 6750 * 100))
         c.eq('JA: B 실제 단가', txt(page, '#bTrue'), jpy(3500 / 3000 * 100))
-        c.eq('JA: B 줄', txt(page, '#bLine'), '期限内に完食 · ￥117')
+        c.eq('JA: B 줄', txt(page, '#bLine'), '期限内に完食 · 100gあたり￥117')
         ja_text = body_text(page)
         for ko in ['하루 급여량', '대용량 12kg', '소포장 3kg']:
             c.not_contains(f'JA: 한국어 잔존 없음 ({ko})', ja_text, ko)
@@ -896,9 +896,9 @@ def t7(browser, c, shots):
         c.eq('고양이 칩: A 남는 양 3kg', txt(page, '#aLeft'), '3kg')
         c.eq('고양이 칩: A 실제 ₩989', txt(page, '#aTrue'), won(89000 / 9000 * 100))
         c.eq('고양이 칩: A 배지 3kg 남음', txt(page, '#aBadges'), '3kg 남음')
-        c.eq('고양이 칩: A 줄', txt(page, '#aLine'), '3kg 남음 · ₩989')
+        c.eq('고양이 칩: A 줄', txt(page, '#aLine'), '3kg 남음 · 100g당 ₩989')
         c.eq('고양이 칩: B 배지 기한 내 완식', txt(page, '#bBadges'), '기한 내 완식')
-        c.eq('고양이 칩: B 줄', txt(page, '#bLine'), '표시 ₩1,067 → 실제 ₩1,067')
+        c.eq('고양이 칩: B 줄', txt(page, '#bLine'), '100g당 표시 ₩1,067 → 실제 ₩1,067')
 
         # 강아지 칩 → 45일
         open_settings(page)
@@ -944,12 +944,12 @@ def t7(browser, c, shots):
         c.eq('습식 캔: 화면 A 실제 ₩10,588', txt(page, '#aTrue'), won(54000 / 510 * 100))
         c.eq('습식 캔: 화면 A 남는 양 1.53kg', txt(page, '#aLeft'), '1.53kg')
         c.eq('습식 캔: 화면 A 하루 식비 ₩18,000', txt(page, '#aDaily'), won(54000 / 3))
-        c.eq('습식 캔: 화면 A 소진일 12일', txt(page, '#aDays'), '12일')
+        c.eq('습식 캔: 화면 A 소진일 12일', txt(page, '#aDays'), '12일 필요')
         c.eq('습식 캔: 화면 B 실제 ₩3,235', txt(page, '#bTrue'), won(16500 / 510 * 100))
         c.eq('습식 캔: 화면 B 하루 식비 ₩5,500', txt(page, '#bDaily'), won(16500 / 3))
         c.eq('습식 캔: 화면 B 소진일 3일', txt(page, '#bDays'), '3일')
         c.eq('습식 캔: A 경고 배지 1.53kg 남음', txt(page, '#aBadges'), '1.53kg 남음')
-        c.eq('습식 캔: B 줄 기한 내 완식', txt(page, '#bLine'), '기한 내 완식 · ₩3,235')
+        c.eq('습식 캔: B 줄 기한 내 완식', txt(page, '#bLine'), '기한 내 완식 · 100g당 ₩3,235')
         c.eq('습식 캔: B 배지 없음', txt(page, '#bBadges'), '')
 
         # 간식·트릿
@@ -1028,14 +1028,14 @@ def t7(browser, c, shots):
         c.eq('200g: 큰 숫자 ₩989', txt(page, '#resultBig'), won(89000 / 9000 * 100))
         c.eq('200g A: 실제 ₩989', txt(page, '#aTrue'), won(89000 / 9000 * 100))
         c.eq('200g A: 남는 양 3kg', txt(page, '#aLeft'), '3kg')
-        c.eq('200g A: 소진일 60일', txt(page, '#aDays'), '60일')
+        c.eq('200g A: 소진일 60일', txt(page, '#aDays'), '60일 필요')
         c.eq('200g B: 하루 식비 ₩2,133', txt(page, '#bDaily'), won(32000 / 15))
         c.eq('200g B: 소진일 15일', txt(page, '#bDays'), '15일')
         c.eq('200g: 판정 A 역전', txt(page, '#verdictMain'), 'B보다 100g당 ₩78 더 저렴')
-        c.eq('200g: A 승자 줄', txt(page, '#aLine'), '3kg 남음 · ₩989')
+        c.eq('200g: A 승자 줄', txt(page, '#aLine'), '3kg 남음 · 100g당 ₩989')
         c.eq('200g: A 승자 배지', txt(page, '#aBadges'), '3kg 남음')
         c.eq('200g: B 기한 내 완식 배지', txt(page, '#bBadges'), '기한 내 완식')
-        c.eq('200g: B 줄', txt(page, '#bLine'), '표시 ₩1,067 → 실제 ₩1,067')
+        c.eq('200g: B 줄', txt(page, '#bLine'), '100g당 표시 ₩1,067 → 실제 ₩1,067')
         c.eq('200g: A 카드 승자 강조', 'is-winner' in (page.locator('#cardA').get_attribute('class') or ''), True)
         c.eq('200g: B 카드 비강조', 'is-winner' in (page.locator('#cardB').get_attribute('class') or ''), False)
 
@@ -1108,9 +1108,9 @@ def t8(browser, c, shots):
         c.eq('커스텀: 화면 A 하루 식비 ₩2,905', txt(page, '#aDaily'), won(61000 / 21))
         c.eq('커스텀: 화면 B 실제 ₩960', txt(page, '#bTrue'), won(24000 / 2500 * 100))
         c.eq('커스텀: 화면 B 하루 식비 ₩1,143', txt(page, '#bDaily'), won(24000 / 21))
-        c.eq('커스텀: B 줄', txt(page, '#bLine'), '기한 내 완식 · ₩960')
+        c.eq('커스텀: B 줄', txt(page, '#bLine'), '기한 내 완식 · 100g당 ₩960')
         c.eq('커스텀: A 배지', txt(page, '#aBadges'), '5.48kg 남음')
-        c.eq('커스텀: A 줄', txt(page, '#aLine'), '표시 ₩763 → 실제 ₩2,421')
+        c.eq('커스텀: A 줄', txt(page, '#aLine'), '100g당 표시 ₩763 → 실제 ₩2,421')
         c.eq('커스텀: 상세 A 이름', txt(page, '#aDetailName'), '테스트 대용량')
         c.eq('커스텀: 상세 B 이름', txt(page, '#bDetailName'), '테스트 소포장')
 
@@ -1640,7 +1640,7 @@ def t12(browser, c, shots):
         c.eq('동률: 한 줄 문구', txt(page, '#verdictMain'), '두 제품의 실제 100g당 가격이 같음')
         c.eq('동률: A 배지', txt(page, '#aBadges'), '실제 단가 동일')
         c.eq('동률: B 배지', txt(page, '#bBadges'), '실제 단가 동일')
-        c.eq('동률: A 줄', txt(page, '#aLine'), '표시 ₩1,067 → 실제 ₩1,067')
+        c.eq('동률: A 줄', txt(page, '#aLine'), '100g당 표시 ₩1,067 → 실제 ₩1,067')
         c.eq('동률: 승자 강조 없음', page.locator('.rcard.is-winner').count(), 0)
         no_bad_numbers(c, page, '동률')
 
@@ -1660,9 +1660,9 @@ def t12(browser, c, shots):
         c.eq('0원: A 표시 ₩0', txt(page, '#aShowPer'), '₩0')
         c.eq('0원: A 실제 ₩0', txt(page, '#aTrue'), '₩0')
         c.eq('0원: A 배지 5.25kg 남음', txt(page, '#aBadges'), '5.25kg 남음')
-        c.eq('0원: A 줄', txt(page, '#aLine'), '5.25kg 남음 · ₩0')
+        c.eq('0원: A 줄', txt(page, '#aLine'), '5.25kg 남음 · 100g당 ₩0')
         c.eq('0원: B 기한 내 완식 배지', txt(page, '#bBadges'), '기한 내 완식')
-        c.eq('0원: B 줄', txt(page, '#bLine'), '표시 ₩1,067 → 실제 ₩1,067')
+        c.eq('0원: B 줄', txt(page, '#bLine'), '100g당 표시 ₩1,067 → 실제 ₩1,067')
         c.eq('0원: A 카드 승자 강조', 'is-winner' in (page.locator('#cardA').get_attribute('class') or ''), True)
 
         # 카드별 계산 불가 (A 용량 빈칸 / 0 / A 가격 빈칸)
@@ -1682,7 +1682,7 @@ def t12(browser, c, shots):
         c.eq('A 빈 용량: A 줄 계산 불가', txt(page, '#aLine'), '계산 불가')
         c.eq('A 빈 용량: A 실제 계산 불가', txt(page, '#aTrue'), '계산 불가')
         c.eq('A 빈 용량: B 실제는 표시', txt(page, '#bTrue'), '₩1,067')
-        c.eq('A 빈 용량: B 줄은 표시', txt(page, '#bLine'), '표시 ₩1,067 → 실제 ₩1,067')
+        c.eq('A 빈 용량: B 줄은 표시', txt(page, '#bLine'), '100g당 표시 ₩1,067 → 실제 ₩1,067')
         c.eq('A 빈 용량: 배지 없음', page.locator('#aBadges .badge').count() + page.locator('#bBadges .badge').count(), 0)
         c.eq('A 빈 용량: 승자 강조 없음', page.locator('.rcard.is-winner').count(), 0)
         no_bad_numbers(c, page, 'A 빈 용량')
@@ -1710,7 +1710,7 @@ def t12(browser, c, shots):
         c.eq('거대 수치: 소진일 6,666,660일', r['cards']['a']['consumptionDays'], 6666660)
         show_result(page)
         open_folds(page)
-        c.eq('거대 수치: 화면 A 소진일', txt(page, '#aDays'), '6,666,660일')
+        c.eq('거대 수치: 화면 A 소진일', txt(page, '#aDays'), '6,666,660일 필요')
         c.eq('거대 수치: 화면 A 남는 양', txt(page, '#aLeft'), '999,992.25kg')
         c.eq('거대 수치: 화면 A 실제 단가', txt(page, '#aTrue'), won(999999999 / 6750 * 100))
         c.check('거대 수치: 큰 숫자 폭 안에 맞음', page.evaluate("(() => { const e = document.getElementById('resultBig'); return e.scrollWidth <= e.clientWidth + 1; })()"), True)
@@ -1730,7 +1730,7 @@ def t12(browser, c, shots):
         c.eq('초대량 급여: 결과 라벨 A · 100g당', txt(page, '#resultLabel'), 'A · 100g당')
         c.eq('초대량 급여: 큰 숫자 ₩742', txt(page, '#resultBig'), won(89000 / 12000 * 100))
         c.eq('초대량 급여: 판정', txt(page, '#verdictMain'), 'B보다 100g당 ₩325 더 저렴')
-        c.eq('초대량 급여: A 줄', txt(page, '#aLine'), '기한 내 완식 · ₩742')
+        c.eq('초대량 급여: A 줄', txt(page, '#aLine'), '기한 내 완식 · 100g당 ₩742')
         c.eq('초대량 급여: A 배지 없음', txt(page, '#aBadges'), '')
         c.eq('초대량 급여: B 배지', txt(page, '#bBadges'), '기한 내 완식')
         c.eq('초대량 급여: 소진일 1일', txt(page, '#aDays'), '1일')
@@ -1745,7 +1745,7 @@ def t12(browser, c, shots):
         c.eq('개봉일 변경: B 소진 예정일 2027-01-21', r['cards']['b']['finishDate'], '2027-01-21')
         show_result(page)
         open_folds(page)
-        c.contains('개봉일 변경: 화면 A 소진일', txt(page, '#aFinish'), '2027년 3월 22일')
+        c.eq('개봉일 변경: 화면 A 소진일', comp(page)['cards']['a']['finishDate'], '2027-03-22')
 
         c.eq('페이지 예외 0', h['page_errors'], [])
         c.eq('콘솔 오류 0', h['console_errors'], [])
@@ -1804,8 +1804,8 @@ def t13(browser, c, shots):
         c.eq('확인 → 큰 숫자 ₩960', txt(page, '#resultBig'), won(24000 / 2500 * 100))
         c.eq('확인 → 한 줄 비교', txt(page, '#verdictMain'), 'A보다 100g당 ₩734 더 저렴')
         c.eq('확인 → 카드 A 배지 4.4kg 남음', txt(page, '#aBadges'), '4.4kg 남음')
-        c.eq('확인 → 카드 A 줄', txt(page, '#aLine'), '표시 ₩763 → 실제 ₩1,694')
-        c.eq('확인 → 카드 B 줄', txt(page, '#bLine'), '기한 내 완식 · ₩960')
+        c.eq('확인 → 카드 A 줄', txt(page, '#aLine'), '100g당 표시 ₩763 → 실제 ₩1,694')
+        c.eq('확인 → 카드 B 줄', txt(page, '#bLine'), '기한 내 완식 · 100g당 ₩960')
         c.eq('확인 → 자세히 접힌 채', page.evaluate("document.getElementById('detailFold').open"), False)
         t2text = body_text(page)
         c.not_contains('Step 2 첫 화면에 상세 숨김(하루 식비)', t2text, '하루 식비')
@@ -2677,6 +2677,66 @@ def n12(browser, c, shots):
 
 
 # ---------------------------------------------------------------------------
+# ㉙ 결과 카드 단위 표기 · 기한 초과 소진일
+# ---------------------------------------------------------------------------
+def t29_units_and_over(browser, c, shots):
+    h = open_page(browser, viewport={'width': 390, 'height': 844}, dsf=2)
+    page = h['page']
+
+    def card_texts():
+        show_result(page)
+        open_folds(page)
+        return [txt(page, s) for s in ['#aDays', '#aFinish', '#bDays']]
+
+    try:
+        a = card_texts()
+        c.eq('A 80일 필요', a[0], '80일 필요')
+        c.eq('A 기한 초과 안내', a[1], '기한 45일 안에 다 못 먹음')
+        c.eq('B 는 그대로', a[2], '20일')
+        c.contains('B 소진 날짜', txt(page, '#bFinish'), '소진')
+        shot(page, 'units-over-ko.png', shots, full_page=True)
+        sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.check('가로 넘침 없음', sw[0] <= sw[1], sw)
+
+        # 경계: 기한과 같은 날 다 먹으면 초과 아님, 하루만 넘어도 초과
+        ensure_step1(page)
+        page.fill('#aValue', '6.75')
+        a = card_texts()
+        c.eq('45일 = 기한', a[0], '45일')
+        c.contains('45일: 소진 날짜', a[1], '소진')
+        ensure_step1(page)
+        page.fill('#aValue', '6.9')
+        c.eq('46일 > 기한', card_texts()[:2], ['46일 필요', '기한 45일 안에 다 못 먹음'])
+
+        # 유통기한으로 기한이 줄면 그 일수를 쓴다
+        ensure_step1(page)
+        open_settings(page)
+        page.fill('#expiryDate', (datetime.fromisoformat(TODAY) + timedelta(days=10)).strftime('%Y-%m-%d'))
+        a = card_texts()
+        c.eq('유통기한 10일', [a[1], a[2]], ['기한 10일 안에 다 못 먹음', '20일 필요'])
+
+        for lang, days, over, line in [('en', '46 days needed', "Won't finish within 10 days", 'per 100g'),
+                                       ('ja', '46日必要', '期限10日以内に食べきれない', '100gあたり'),
+                                       ('ko', '46일 필요', '기한 10일 안에 다 못 먹음', '100g당')]:
+            page.click(f'.lang-btn[data-lang="{lang}"]')
+            page.wait_for_function(f'document.documentElement.lang === "{lang}"')
+            a = card_texts()
+            c.eq(f'{lang}: 기한 초과', a[:2], [days, over])
+            both = txt(page, '#aLine') + ' | ' + txt(page, '#bLine')
+            c.check(f'{lang}: 두 줄 모두 단위', all(('100g' in x) for x in both.split(' | ')), both)
+            no_bad_numbers(c, page, lang)
+
+        page.click('.unit-system .seg-btn[data-system="imperial"]')
+        show_result(page)
+        both = [txt(page, '#aLine'), txt(page, '#bLine')]
+        c.check('lb당 단위', all('lb당' in x and '100g' not in x for x in both), both)
+        c.eq('페이지 예외 0', h['page_errors'], [])
+        c.eq('콘솔 오류 0', h['console_errors'], [])
+    finally:
+        h['ctx'].close()
+
+
+# ---------------------------------------------------------------------------
 def main():
     global BASE
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -2717,6 +2777,7 @@ def main():
         ('㉖ 임신·질환 등 제한', n10),
         ('㉗ 목표 체중 미확인 감량 잠금', n11),
         ('㉘ 간식 ≥ MER 금지 · 수동 급여량 · URL/저장 복원 · 다국어', n12),
+        ('㉙ 결과 카드 단위 표기 · 기한 초과 소진일', t29_units_and_over),
     ]
     try:
         with sync_playwright() as p:

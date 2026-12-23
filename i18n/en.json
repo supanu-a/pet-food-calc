@@ -78,6 +78,8 @@
     "truePerLb": "True per lb",
     "consumeDays": "Days to finish",
     "daysUnit": "{n} days",
+    "overDays": "{n} days needed",
+    "overLimit": "Won't finish within {v} days",
     "finishOn": "Done {date}",
     "leftover": "Left over",
     "finished": "Finished in time",
@@ -94,7 +96,8 @@
   "rcard": {
     "who": "Option {letter}",
     "left": "{w} left",
-    "showTrue": "Listed {show} → true {real}"
+    "showTrue": "Per {unit}: listed {show} → true {real}",
+    "price": "{price} per {unit}"
   },
   "badge": {
     "winnerFinish": "Cheaper per {unit} · finished in time",

@@ -5,7 +5,7 @@
  *   Cloudflare Pages 루트(/)에서 모두 동작한다.
  */
 const CACHE_NAME = 'pet-food-calc-v4-breed';
-// 앱 셸 리비전 2 — CACHE_NAME 을 유지한 채 셸 파일을 바꾸면 이 숫자를 올린다.
+// 앱 셸 리비전 3 — CACHE_NAME 을 유지한 채 셸 파일을 바꾸면 이 숫자를 올린다.
 
 const PRECACHE = [
   './',

@@ -78,6 +78,8 @@
     "truePerLb": "実質1lbあたり",
     "consumeDays": "消費予定日数",
     "daysUnit": "{n}日",
+    "overDays": "{n}日必要",
+    "overLimit": "期限{v}日以内に食べきれない",
     "finishOn": "{date} 消費",
     "leftover": "余る量",
     "finished": "期限内に完食",
@@ -94,7 +96,8 @@
   "rcard": {
     "who": "{letter}案",
     "left": "{w}残り",
-    "showTrue": "表示 {show} → 実質 {real}"
+    "showTrue": "{unit}あたり 表示 {show} → 実質 {real}",
+    "price": "{unit}あたり{price}"
   },
   "badge": {
     "winnerFinish": "実質{unit}あたりが安い・期限内に完食",
