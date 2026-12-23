@@ -4,8 +4,9 @@
  * - 모든 경로는 상대경로라 GitHub Pages 하위 경로(/pet-food-calc/)와
  *   Cloudflare Pages 루트(/)에서 모두 동작한다.
  */
-const CACHE_NAME = 'pet-food-calc-v4-breed';
-// 앱 셸 리비전 3 — CACHE_NAME 을 유지한 채 셸 파일을 바꾸면 이 숫자를 올린다.
+const CACHE_NAME = 'pet-food-calc-v4-1';
+// controllerchange 새로고침이 없는 이전 배포의 캐시. 여기서 넘어올 때만 서비스 워커가 창을 다시 연다.
+const NO_RELOAD_CACHES = ['pet-food-calc-shell-1', 'pet-food-calc-v2-farmersdog', 'pet-food-calc-v3-patch', 'pet-food-calc-v4-breed'];
 
 const PRECACHE = [
   './',
@@ -41,9 +42,14 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+    caches.keys().then(async (keys) => {
+      await Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)));
+      await self.clients.claim();
+      if (!keys.some((k) => NO_RELOAD_CACHES.includes(k))) return;
+      const windows = await self.clients.matchAll({ type: 'window' });
+      // navigate 는 기다리지 않는다. 활성화가 끝나야 그 요청을 처리할 수 있어 서로 멈춘다.
+      windows.forEach((client) => { client.navigate(client.url).catch(() => {}); });
+    })
   );
 });
 

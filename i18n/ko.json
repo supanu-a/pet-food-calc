@@ -171,7 +171,7 @@
     "treatsZero": "간식 0kcal로 계산",
     "treatsMinus": "간식 {n}kcal 제외",
     "apply": "이 값으로 적용",
-    "applyValue": "이 값으로 적용 · {g}g",
+    "applyValue": "이 값으로 적용 · 최솟값 {g}g",
     "badge": "자동 계산됨",
     "summaryManual": "직접 입력 {g}",
     "summaryAuto": "자동 계산 {g}",
@@ -208,6 +208,10 @@
     "diff": "참고 범위보다 {d}",
     "rangeNote": "품종 참고 범위는 건강 체중이나 감량 목표가 아니에요.",
     "kcalDay": "하루 약 {kcal}kcal",
-    "foodGrams": "사료 약 {g}g"
+    "foodGrams": "사료 약 {g}g",
+    "rangeBoth": "암수 전체 참고 범위 {range}",
+    "underBoth": "암수 전체 참고 범위 {w} 미만",
+    "upToBoth": "암수 전체 참고 범위 {w} 이하",
+    "splitSex": "수 {male} · 암 {female}"
   }
 }

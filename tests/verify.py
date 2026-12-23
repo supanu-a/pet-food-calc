@@ -54,7 +54,7 @@ KST = timezone(timedelta(hours=9))
 LB = 453.59237
 OZ = 28.349523125
 PER_LB_FACTOR = LB / 100.0
-CACHE_NAME = 'pet-food-calc-v4-breed'
+CACHE_NAME = 'pet-food-calc-v4-1'
 SHOT_NAMES = [
     'farmersdog-mobile-step1.png',
     'farmersdog-mobile-step2.png',
@@ -2365,11 +2365,11 @@ def n01(browser, c, shots):
         c.eq('면책 1줄', txt(page, '#feedPanel [data-feed="disclaimer"]'), '참고용 계산이에요. 급여량은 수의사·제조사 안내를 우선하세요.')
         c.eq('참고 범위 안내', txt(page, '#feedRangeNote'), '품종 참고 범위는 건강 체중이나 감량 목표가 아니에요.')
         page.click('#feedApply')
-        c.eq('적용값 64g', st(page)['daily'], 64)
-        c.eq('입력칸 반영', page.input_value('#daily'), '64')
+        c.eq('적용값 = 최솟값 59g', st(page)['daily'], 59)
+        c.eq('입력칸 반영', page.input_value('#daily'), '59')
         c.eq('패널 접힘', page.evaluate("document.getElementById('feedPanel').open"), False)
         c.eq('배지', txt(page, '#autoBadge'), '자동 계산됨')
-        c.eq('요약은 범위', txt(page, '#feedSummary'), '자동 계산 59–69g')
+        c.eq('요약은 적용값', txt(page, '#feedSummary'), '자동 계산 59g')
     finally:
         done(c, h)
 
@@ -2469,7 +2469,7 @@ def n06(browser, c, shots):
             seen[sex] = (txt(page, '#feedCompareText'), txt(page, '#feedBig'))
         c.contains('수컷 29.5–34.0kg', seen['male'][0], '29.5–34.0kg')
         c.contains('암컷 24.9–29.5kg', seen['female'][0], '24.9–29.5kg')
-        c.contains('모름 = 바깥 끝값', seen['unknown'][0], '24.9–34.0kg')
+        c.contains('모름 = 바깥 끝값', seen['unknown'][0], '암수 전체 참고 범위 24.9–34.0kg')
         c.eq('성별은 급여량에 영향 없음', len({v[1] for v in seen.values()}), 1)
         page.click('#feedSex button[data-value="female"]')
         c.contains('초과 차이 텍스트', txt(page, '#feedCompareText'), '품종 참고 범위 24.9–29.5kg · 지금 31.0kg (참고 범위보다 +1.5kg)')
@@ -2494,7 +2494,7 @@ def n07(browser, c, shots):
                     N.compare(N.reference(find('maltese'), 'unknown'), 2)];
         }""")
         c.eq('경계 포함 · 미만 제외', r, ['within', 'within', 'below', 'above', 'above', 'within', None])
-        for bid, text in [('maltese', '품종 참고 범위 3.2kg 미만'), ('french-bulldog', '품종 참고 범위 12.7kg 미만'), ('chihuahua', '품종 참고 범위 2.7kg 이하')]:
+        for bid, text in [('maltese', '암수 전체 참고 범위 3.2kg 미만'), ('french-bulldog', '암수 전체 참고 범위 12.7kg 미만'), ('chihuahua', '암수 전체 참고 범위 2.7kg 이하')]:
             page.select_option('#feedBreed', bid)
             feed(page, '2')
             c.contains(f'{bid}: 상한 문구', txt(page, '#feedCompareText'), text)
@@ -2530,7 +2530,8 @@ def n09(browser, c, shots):
         locked(c, page, '성장기 월령 미선택', '월령')
         for age, factor in [('under4', '3.0'), ('from4', '2.0')]:
             page.click(f'#feedAge button[data-value="{age}"]')
-            c.contains(f'{age} 계수 {factor}', txt(page, '#feedBasis'), f'× {factor} =')
+            c.eq(f'{age} 계수 {factor}', page.evaluate(f"window.Nutrition.factorRange('dog', 'growth', '{age}')[0]"), float(factor))
+            c.eq(f'{age}: 수치 숨김', txt(page, '#feedBig'), '—')
             locked(c, page, f'성장기 {age} 잠금', UNSUPPORTED_KO)
         c.eq('고양이 성장 2.5', page.evaluate("window.Nutrition.factorRange('cat', 'growth')"), [2.5, 2.5])
         table = page.evaluate('window.Nutrition.FACTORS')
@@ -2590,6 +2591,7 @@ def n12(browser, c, shots):
         feed(page, treats='20')
         c.contains('간식 차감 표시', txt(page, '#feedBasis'), '간식 20kcal 제외')
         c.eq('간식 차감 g', txt(page, '#feedBig'), '하루 약 238–277kcal · 사료 약 54–64g')
+        c.eq('버튼은 최솟값', txt(page, '#feedApply'), '이 값으로 적용 · 최솟값 54g')
 
         # 터치 타깃 · 가로 넘침 · 하단 바 겹침
         small = page.evaluate("""() => [...document.querySelectorAll('#feedPanel summary, #feedPanel button, #feedPanel select, #feedPanel input:not([type=checkbox]), #feedPanel .feed-check')]
@@ -2612,7 +2614,7 @@ def n12(browser, c, shots):
 
         # 적용 → 저장/복원 → 직접 수정 시 배지 해제
         page.click('#feedApply')
-        c.eq('적용', st(page)['daily'], 59)
+        c.eq('적용', st(page)['daily'], 54)
         page.reload()
         wait_ready(page)
         c.eq('새로고침: 배지 유지', page.locator('#autoBadge').is_visible(), True)
@@ -2621,7 +2623,7 @@ def n12(browser, c, shots):
         c.eq('직접 수정: 배지 해제', page.locator('#autoBadge').is_hidden(), True)
         open_settings(page)
         c.eq('직접 입력 요약', txt(page, '#feedSummary'), '직접 입력 70g')
-        page.fill('#daily', '59')
+        page.fill('#daily', '54')
         c.eq('같은 값 재입력해도 배지 없음', page.locator('#autoBadge').is_hidden(), True)
         page.click('#feedPanel > summary')
         page.click('#feedApply')
@@ -2632,9 +2634,9 @@ def n12(browser, c, shots):
         page.uncheck('#feedRestricted')
 
         # 3개 언어
-        for lang, within, apply_text, breed in [('en', 'Within breed reference range', 'Use 59 g', 'Ragdoll'),
-                                                ('ja', '参考範囲内', 'この値を使う · 59g', 'ラグドール'),
-                                                ('ko', '품종 참고 범위 내', '이 값으로 적용 · 59g', '랙돌')]:
+        for lang, within, apply_text, breed in [('en', 'Within breed reference range', 'Use this amount · min. 54 g', 'Ragdoll'),
+                                                ('ja', '参考範囲内', 'この値を使う · 最小 54g', 'ラグドール'),
+                                                ('ko', '품종 참고 범위 내', '이 값으로 적용 · 최솟값 54g', '랙돌')]:
             page.click(f'.lang-btn[data-lang="{lang}"]')
             page.wait_for_function(f'document.documentElement.lang === "{lang}"')
             page.select_option('#feedBreed', 'ragdoll')
@@ -2737,6 +2739,171 @@ def t29_units_and_over(browser, c, shots):
 
 
 # ---------------------------------------------------------------------------
+# ㉚~㉝ v4.1
+# ---------------------------------------------------------------------------
+def v41_growth(browser, c, shots):
+    for pet, ages in [('dog', ['under4', 'from4']), ('cat', [None])]:
+        h = open_feed(browser, pet)
+        page = h['page']
+        try:
+            feed(page, '4', 'neutered', '4000')
+            c.check(f'{pet}: 잠금 전 수치 있음', 'kcal' in txt(page, '#feedBig'), txt(page, '#feedBig'))
+            page.click('#feedStatus button[data-value="growth"]')
+            for age in ages:
+                if age:
+                    page.click(f'#feedAge button[data-value="{age}"]')
+                label = f'{pet} {age or "성장기"}'
+                c.eq(f'{label}: 큰 값', txt(page, '#feedBig'), '—')
+                c.eq(f'{label}: 근거 빈칸', page.evaluate("document.getElementById('feedBasis').textContent"), '')
+                locked(c, page, label, UNSUPPORTED_KO)
+                panel = txt(page, '.feed-result')
+                c.check(f'{label}: 결과 칸에 kcal·g 없음', 'kcal' not in panel and not re.search(r'\d\s*g', panel), panel)
+                r = estimate_js(page, pet=pet, status='growth', age=age)
+                c.eq(f'{label}: 계산 결과에도 수치 없음', [r['reason'], r['mer'], r['grams'], r['applyG']], ['growth', None, None, None])
+            c.eq(f'{pet}: 급여량 유지', st(page)['daily'], 150)
+        finally:
+            done(c, h)
+
+
+def v41_sw_update(browser, c, shots):
+    import shutil
+    import tempfile
+    tmp = Path(tempfile.mkdtemp(prefix='pfc-sw-'))
+    root = tmp / 'site'
+    shutil.copytree(SITE_DIR, root, ignore=shutil.ignore_patterns('tests', '.git', 'docs'))
+    new_sw = (root / 'sw.js').read_text(encoding='utf-8')
+    new_app = (root / 'app.js').read_text(encoding='utf-8')
+    # 이전 배포 흉내: v4 캐시 이름, 창을 다시 여는 처리 없음, controllerchange 를 듣지 않는 app.js
+    old_sw = new_sw.replace(f"const CACHE_NAME = '{CACHE_NAME}';", "const CACHE_NAME = 'pet-food-calc-v4-breed';").replace('client.navigate(client.url)', 'Promise.resolve()')
+    old_app = 'window.__OLD_BUILD = true;\nif (navigator.serviceWorker) navigator.serviceWorker.addEventListener = () => {};\n' + new_app
+    (root / 'sw.js').write_text(old_sw, encoding='utf-8')
+    (root / 'app.js').write_text(old_app, encoding='utf-8')
+    server = Server(root)
+    ctx = browser.new_context(locale='ko-KR')
+    page = ctx.new_page()
+    errors, loads = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('framenavigated', lambda f: loads.append(f.url) if f == page.main_frame and '?' not in f.url.split('/')[-1] else None)
+    docs = []
+    page.on('request', lambda r: docs.append(r.url) if r.is_navigation_request() else None)
+    keys = 'async () => (await caches.keys()).sort()'
+    try:
+        page.goto(server.base + '/', wait_until='load')
+        wait_ready(page)
+        page.evaluate('navigator.serviceWorker.ready.then(() => true)')
+        page.wait_for_timeout(800)
+        c.eq('첫 방문: 새로고침 없음', len(docs), 1)
+        page.reload()
+        wait_ready(page)
+        c.eq('구 버전 실행 중', page.evaluate('window.__OLD_BUILD === true'), True)
+        c.eq('구 캐시만 있음', page.evaluate(keys), ['pet-food-calc-v4-breed'])
+
+        (root / 'sw.js').write_text(new_sw, encoding='utf-8')
+        (root / 'app.js').write_text(new_app, encoding='utf-8')
+        docs.clear()
+        page.reload()  # 사용자의 새로고침은 이것 한 번
+        page.wait_for_function('window.PetCalc && window.PetCalc.ready === true && window.__OLD_BUILD === undefined', timeout=15000)
+        page.wait_for_timeout(1500)
+        c.eq('새 버전이 바로 표시', page.evaluate('window.__OLD_BUILD === undefined'), True)
+        c.eq('구 캐시 삭제', page.evaluate(keys), [CACHE_NAME])
+        c.eq('사용자 새로고침 1 + 자동 1', len(docs), 2)
+
+        # 다음 갱신: 새 app.js 가 controllerchange 로 1회만 새로고침
+        docs.clear()
+        (root / 'sw.js').write_text(new_sw.replace(f"'{CACHE_NAME}';", "'pet-food-calc-next';"), encoding='utf-8')
+        page.evaluate('navigator.serviceWorker.getRegistration().then((r) => r.update())')
+        page.wait_for_timeout(3000)
+        wait_ready(page)
+        c.eq('갱신 시 1회 새로고침', len(docs), 1)
+        docs.clear()
+        (root / 'sw.js').write_text(new_sw.replace(f"'{CACHE_NAME}';", "'pet-food-calc-next2';"), encoding='utf-8')
+        page.evaluate('navigator.serviceWorker.getRegistration().then((r) => r.update())')
+        page.wait_for_timeout(3000)
+        c.eq('같은 세션에서 반복 새로고침 없음', len(docs), 0)
+
+        # 오프라인: 문서는 캐시로 열린다
+        server.close()
+        server = None
+        page.reload()
+        wait_ready(page)
+        c.eq('오프라인에서도 열림', page.locator('#daily').count(), 1)
+        c.eq('페이지 예외 0', errors, [])
+    finally:
+        ctx.close()
+        if server:
+            server.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def v41_sex_labels(browser, c, shots):
+    h = open_feed(browser, viewport={'width': 390, 'height': 844})
+    page = h['page']
+    text = lambda: txt(page, '#feedCompareText')
+    try:
+        feed(page, '24')
+        for bid, ko, lb in [('poodle-standard', '수 27.2–31.8kg · 암 18.1–22.7kg', '수 60.0–70.0lb · 암 40.0–50.0lb'),
+                            ('cardigan-welsh-corgi', '수 13.6–17.2kg · 암 11.3–15.4kg', '수 30.0–38.0lb · 암 25.0–34.0lb')]:
+            page.select_option('#feedBreed', bid)
+            c.check(f'{bid}: 수·암 병기', text().startswith(ko), text())
+            c.eq(f'{bid}: 비교 바 유지', page.locator('#feedBar').is_visible(), True)
+            page.click('.unit-system .seg-btn[data-system="imperial"]')
+            c.check(f'{bid}: lb 변환', text().startswith(lb), text())
+            page.click('.unit-system .seg-btn[data-system="metric"]')
+            for sex in ['male', 'female']:
+                page.click(f'#feedSex button[data-value="{sex}"]')
+                c.check(f'{bid}: {sex} 는 성별 라벨', text().startswith('품종 참고 범위 '), text())
+            page.click('#feedSex button[data-value="unknown"]')
+        sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.check('가로 넘침 없음', sw[0] <= sw[1], sw)
+        page.select_option('#feedBreed', 'pug')
+        c.check('다른 개 품종: 암수 전체', text().startswith('암수 전체 참고 범위 6.4–8.2kg'), text())
+        page.select_option('#feedBreed', 'poodle-standard')
+        for lang, split, both in [('en', 'Male 27.2–31.8kg · Female 18.1–22.7kg', 'Full male & female reference range '),
+                                  ('ja', 'オス 27.2–31.8kg・メス 18.1–22.7kg', 'オス・メス全体の参考範囲 ')]:
+            page.click(f'.lang-btn[data-lang="{lang}"]')
+            page.wait_for_function(f'document.documentElement.lang === "{lang}"')
+            page.select_option('#feedBreed', 'poodle-standard')
+            c.check(f'{lang}: 병기', text().startswith(split), text())
+            page.select_option('#feedBreed', 'golden-retriever')
+            c.check(f'{lang}: 암수 전체', text().startswith(both), text())
+        page.click('.lang-btn[data-lang="ko"]')
+        page.wait_for_function('document.documentElement.lang === "ko"')
+        page.click('#petChips .chip[data-pet="cat"]')
+        for bid in ['abyssinian', 'ragdoll', 'devon-rex', 'tonkinese', 'ocicat', 'american-shorthair']:
+            page.select_option('#feedBreed', bid)
+            c.check(f'{bid}: 암수 전체', text().startswith('암수 전체 참고 범위 '), text())
+        page.select_option('#feedBreed', 'siamese')
+        c.check('구분 없는 품종은 기존 라벨', text().startswith('품종 참고 범위 '), text())
+    finally:
+        done(c, h)
+
+
+def v41_min_apply(browser, c, shots):
+    h = open_feed(browser, 'cat')
+    page = h['page']
+    try:
+        for pet, breed, weight, expected in [('cat', 'abyssinian', '4', 59), ('dog', 'golden-retriever', '36', 360)]:
+            open_settings(page)
+            page.click(f'#petChips .chip[data-pet="{pet}"]')
+            page.evaluate("document.getElementById('feedPanel').open = true")
+            page.select_option('#feedBreed', breed)
+            page.click('#feedSex button[data-value="male"]')
+            feed(page, weight, 'neutered', '4000')
+            c.eq(f'{breed}: 버튼', txt(page, '#feedApply'), f'이 값으로 적용 · 최솟값 {expected}g')
+            page.click('#feedApply')
+            c.eq(f'{breed}: 적용값', st(page)['daily'], expected)
+            c.eq(f'{breed}: 요약', txt(page, '#feedSummary'), f'자동 계산 {expected}g')
+        # 이전 방식(중간값)으로 저장된 값은 급여량은 두고 배지만 뗀다
+        page.evaluate("() => { const d = JSON.parse(localStorage.getItem('pfc.inputs')); d.daily = 386; d.feed.applied = { pet: 'dog', grams: 386 }; localStorage.setItem('pfc.inputs', JSON.stringify(d)); }")
+        page.goto(BASE + '/?today=' + TODAY)
+        wait_ready(page)
+        c.eq('이전 저장 급여량 유지', st(page)['daily'], 386)
+        c.eq('이전 중간값은 자동 계산 표시 안 함', page.locator('#autoBadge').is_hidden(), True)
+    finally:
+        done(c, h)
+
+
+# ---------------------------------------------------------------------------
 def main():
     global BASE
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -2778,6 +2945,10 @@ def main():
         ('㉗ 목표 체중 미확인 감량 잠금', n11),
         ('㉘ 간식 ≥ MER 금지 · 수동 급여량 · URL/저장 복원 · 다국어', n12),
         ('㉙ 결과 카드 단위 표기 · 기한 초과 소진일', t29_units_and_over),
+        ('㉚ 성장기 추정 수치 숨김', v41_growth),
+        ('㉛ 서비스 워커 캐시 갱신 · 1회 새로고침', v41_sw_update),
+        ('㉜ 성별 모름 라벨 · 2종 수·암 병기', v41_sex_labels),
+        ('㉝ 최솟값 적용 · 요약', v41_min_apply),
     ]
     try:
         with sync_playwright() as p:

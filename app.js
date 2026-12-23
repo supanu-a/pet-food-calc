@@ -1149,6 +1149,22 @@
     navigator.serviceWorker.register('./sw.js').catch(() => { /* 오프라인 셸 없이 동작 */ });
   }
 
+  /* 새 서비스 워커가 제어권을 잡으면 한 번만 새로고침한다.
+     첫 방문(이전 컨트롤러 없음)은 제외하고, 세션 표시로 반복을 막는다. */
+  function watchSwUpdate() {
+    if (!('serviceWorker' in navigator)) return;
+    let hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) { hadController = true; return; }
+      try {
+        if (sessionStorage.getItem('pfc.swReloaded')) return;
+        sessionStorage.setItem('pfc.swReloaded', '1');
+      } catch (e) { return; }
+      location.reload();
+    });
+  }
+  watchSwUpdate();
+
   /* ---------- 시작 ---------- */
   async function init() {
     const qs = new URLSearchParams(location.search);

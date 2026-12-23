@@ -171,7 +171,7 @@
     "treatsZero": "Calculated with 0 kcal of treats",
     "treatsMinus": "Less {n} kcal of treats",
     "apply": "Use this amount",
-    "applyValue": "Use {g} g",
+    "applyValue": "Use this amount · min. {g} g",
     "badge": "Calculated",
     "summaryManual": "Entered {g}",
     "summaryAuto": "Calculated {g}",
@@ -208,6 +208,10 @@
     "diff": "{d} vs. reference range",
     "rangeNote": "A breed reference range is not a healthy weight or a weight-loss target.",
     "kcalDay": "About {kcal} kcal a day",
-    "foodGrams": "about {g} g of food"
+    "foodGrams": "about {g} g of food",
+    "rangeBoth": "Full male & female reference range {range}",
+    "underBoth": "Full male & female reference range: under {w}",
+    "upToBoth": "Full male & female reference range: up to {w}",
+    "splitSex": "Male {male} · Female {female}"
   }
 }

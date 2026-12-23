@@ -7,6 +7,8 @@
   const SEXES = ['male', 'female', 'unknown'];
   const STATUSES = ['neutered', 'intact', 'inactive', 'growth', 'loss'];
   const AGES = ['under4', 'from4'];
+  // 암수 범위 차이가 커서 성별 모름일 때 따로 보여 주는 품종
+  const SPLIT_SEX = ['poodle-standard', 'cardigan-welsh-corgi'];
   const blank = () => ({ breed: 'unknown', sex: 'unknown', weight: null, status: null, age: null, target: null, food: null, foodUnit: 'kg', treats: null, restricted: false });
 
   const profiles = { dog: blank(), cat: blank() };
@@ -85,11 +87,18 @@
     }
     const weight = p.weight === null || !(p.weight > 0) ? null : p.weight;
     const result = window.Nutrition.compare(ref, weight);
+    const rangeText = (r) => fixed1(r.minKg / unitKg()) + '–' + weightText(r.maxKg);
+    // 암수 자료를 합친 범위인지(구분 없는 all 자료는 해당 없음)
+    const merged = p.sex === 'unknown' && !breed.all;
     let text;
-    if (ref.full) {
-      text = t('range', { range: fixed1(ref.minKg / unitKg()) + '–' + weightText(ref.maxKg) });
+    if (merged && SPLIT_SEX.includes(breed.id)) {
+      const of = (sex) => rangeText(window.Nutrition.reference(breed, sex));
+      text = t('splitSex', { male: of('male'), female: of('female') });
+    } else if (ref.full) {
+      text = t(merged ? 'rangeBoth' : 'range', { range: rangeText(ref) });
     } else {
-      text = t(ref.upperExclusive ? 'under' : 'upTo', { w: weightText(ref.maxKg) });
+      const key = ref.upperExclusive ? 'under' : 'upTo';
+      text = t(merged ? key + 'Both' : key, { w: weightText(ref.maxKg) });
     }
     if (weight !== null) {
       text += ' · ' + t('now', { w: weightText(weight) });
@@ -159,6 +168,7 @@
     if (next) ctx = next;
     if (applied && (applied.pet !== ctx.pet || applied.grams !== ctx.daily)) applied = null;
     const p = profile();
+    if (applied && estimate().applyG !== applied.grams) applied = null;
     document.querySelectorAll('[data-feed]').forEach((n) => { n.textContent = t(n.dataset.feed); });
     document.querySelectorAll('[data-feed-placeholder]').forEach((n) => { n.placeholder = t(n.dataset.feedPlaceholder); });
     $('feedSearch').setAttribute('aria-label', t('search'));
@@ -180,9 +190,7 @@
     renderCompare(p);
     renderResult();
     const grams = Number.isFinite(ctx.daily) && ctx.daily > 0 ? gramText(ctx.daily) + 'g' : '—';
-    const auto = applied ? estimate() : null;
-    const range = auto && auto.grams ? span(auto.grams, gramText) + 'g' : grams;
-    $('feedSummary').textContent = t(applied ? 'summaryAuto' : 'summaryManual', { g: applied ? range : grams });
+    $('feedSummary').textContent = t(applied ? 'summaryAuto' : 'summaryManual', { g: grams });
     $('autoBadge').hidden = !applied;
   }
 

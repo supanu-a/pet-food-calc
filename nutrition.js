@@ -33,6 +33,8 @@
     if (!input.status) return lock('status');
     const factor = factorRange(input.pet, input.status, input.age);
     if (!factor) return lock('age');
+    // 성장기는 자동 계산을 지원하지 않는다. 추정 수치도 내보내지 않는다.
+    if (input.status === 'growth') return lock('growth');
 
     let basisKg = input.weightKg;
     out.basis = 'current';
@@ -60,9 +62,8 @@
     const grams = mer.map((m) => ((m - treats) / kcalPerKg) * 1000);
     if (!grams.every(positive)) return lock('food');
     out.grams = grams;
-    out.applyG = roundG((grams[0] + grams[1]) / 2);
+    out.applyG = roundG(grams[0]);
     if (!positive(out.applyG)) return lock('food');
-    if (input.status === 'growth') return lock('growth');
     return out;
   }
 
