@@ -54,7 +54,7 @@ KST = timezone(timedelta(hours=9))
 LB = 453.59237
 OZ = 28.349523125
 PER_LB_FACTOR = LB / 100.0
-CACHE_NAME = 'pet-food-calc-v5-2'
+CACHE_NAME = 'pet-food-calc-v5-3'
 SHOT_NAMES = [
     'farmersdog-mobile-step1.png',
     'farmersdog-mobile-step2.png',
@@ -3511,6 +3511,15 @@ def v53_input_390(browser, c, shots):
         page.fill('#feedFood', '')
         page.type('#feedFood', '4,000')
         c.eq('키 입력 4kg · 4,000kcal/kg', txt(page, '#feedBig'), HEAD_KO)
+        # 체중 칸 소수점 쉼표: 4,5 → 4.5kg (천 단위 1,500 은 그대로)
+        page.fill('#feedWeight', '')
+        page.type('#feedWeight', '4,5')
+        c.contains('체중 4,5 → 4.5kg 기준', txt(page, '#feedBasis'), '4.5kg')
+        c.eq('체중 4,5: 입력칸 그대로', page.input_value('#feedWeight'), '4,5')
+        c.eq('체중 4,5 저장값', page.evaluate("JSON.parse(localStorage.getItem('pfc.inputs')).feed.profiles.cat.weight"), 4.5)
+        page.fill('#feedWeight', '1,500')
+        c.contains('체중 1,500 은 천 단위', txt(page, '#feedBasis'), '1,500.0kg')
+        page.fill('#feedWeight', '4')
         page.fill('#feedWeight', '')
         page.type('#feedWeight', '12345678901')
         c.eq('11자 입력은 9자로 잘림', page.input_value('#feedWeight'), '123456789')

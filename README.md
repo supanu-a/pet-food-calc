@@ -57,7 +57,7 @@
 | `icon-192.png` · `icon-512.png` · `icon-maskable-192.png` · `icon-maskable-512.png` · `apple-touch-icon.png` | 앱 아이콘 |
 | `health-guides.js` | 생애주기·건강 상태 가이드 데이터(문구 키, 근거 `sourceIds`) |
 | `care-ui.js` | 접이식 나이·건강 가이드와 체크리스트 렌더링(체크 상태 저장 안 함) |
-| `sw.js` | 서비스 워커 — `pet-food-calc-v5-2` 캐시에 앱 셸·i18n·폰트·아이콘 사전 캐시, 페이지 이동은 네트워크 우선 |
+| `sw.js` | 서비스 워커 — `pet-food-calc-v5-3` 캐시에 앱 셸·i18n·폰트·아이콘 사전 캐시, 페이지 이동은 네트워크 우선 |
 | `robots.txt` · `sitemap.xml` | 검색 로봇 안내, 대표 주소 1건 |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 무시됨) |
 | `tests/verify.py` | 자동 검증 46개 그룹 (Playwright, Python) |
@@ -104,7 +104,7 @@ python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
 | ⑦ | 프리셋 | 강아지/고양이 칩(45/60일), 건사료·간식·습식 캔 4종, 하루 200g 프리셋 → A 역전(₩78 차) |
 | ⑧ | 공유/복원 | 커스텀 조건 → 링크 복사→클립보드→새 컨텍스트 복원(Step 1), 잘못된 파라미터 → 기본값, EN+imperial URL 복원 |
 | ⑨ | 문구·법적 고지 | 내부/AI 티 문구 없음, 면책 2줄·모달 3탭, EN/JA 번역, 외부 요청 0, i18n 키 무결성 |
-| ⑩ | PWA·배포 준비 | SW 등록·캐시 `pet-food-calc-v5-2` 사전 캐시(폰트 포함), manifest, 아이콘 5종, `_headers`, README |
+| ⑩ | PWA·배포 준비 | SW 등록·캐시 `pet-food-calc-v5-3` 사전 캐시(폰트 포함), manifest, 아이콘 5종, `_headers`, README |
 | ⑪ | 레이아웃 | 모바일 390×844·데스크톱 1280×800의 Step 1·Step 2 가로/세로 넘침 0, `₩` 글리프 정상, 스크린샷 4장 |
 | ⑫ | 경계값 | 동률, 0원 제품, 카드별 계산 불가, 거대 수치, 초대량 급여 → A 승, 개봉일 변경, `?today=2027-02-28` |
 | ⑬ | 2스텝 전환 | 확인 → Step 2 → `← 다시 입력` → Step 1(값 유지), Enter 제출, 접이식 열기/닫기, `localStorage` 입력값 복원 |
@@ -160,7 +160,7 @@ python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
 
 - `manifest.json`: `name: 사료·간식 계산기`, `start_url: "./"`, `scope: "./"`, `display: standalone`, `theme_color: #2E4A2E`, `background_color: #FAF6EC`.
 - 아이콘: `icon-192.png` · `icon-512.png`(any), `icon-maskable-192.png` · `icon-maskable-512.png`(maskable), `apple-touch-icon.png`(180×180).
-- `sw.js`: 설치 시 앱 셸·`i18n/*.json`·`fonts/*.woff2`·`manifest.json`·아이콘을 `pet-food-calc-v5-2` 캐시에 사전 저장. 페이지 이동은 네트워크 우선(오프라인 시 캐시된 `index.html`), 정적 파일은 캐시 우선. 앱 셸을 바꾸면 `CACHE_NAME`을 올려 주세요.
+- `sw.js`: 설치 시 앱 셸·`i18n/*.json`·`fonts/*.woff2`·`manifest.json`·아이콘을 `pet-food-calc-v5-3` 캐시에 사전 저장. 페이지 이동은 네트워크 우선(오프라인 시 캐시된 `index.html`), 정적 파일은 캐시 우선. 앱 셸을 바꾸면 `CACHE_NAME`을 올려 주세요.
 
 ## Cloudflare Pages 무료 배포 — 3줄 가이드
 

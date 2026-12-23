@@ -104,5 +104,9 @@
     return { status: 'within', diffKg: 0 };
   }
 
-  window.Nutrition = { LB_KG, FACTORS, rer, factorRange, lockReason, estimate, reference, compare };
+  /* 체중 입력 문자열: 쉼표 뒤가 1~2자리면 소수점 쉼표로 본다(4,5 → 4.5, 12,25 → 12.25).
+   * 쉼표 뒤 3자리(1,500)나 쉼표가 여럿이면 그대로 두어 천 단위 쉼표로 읽힌다. */
+  const weightInputText = (raw) => (typeof raw === 'string' && /^\s*\d+,\d{1,2}\s*$/.test(raw) ? raw.trim().replace(',', '.') : raw);
+
+  window.Nutrition = { LB_KG, FACTORS, rer, factorRange, lockReason, estimate, reference, compare, weightInputText };
 })();

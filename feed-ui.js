@@ -39,6 +39,13 @@
     return api.parseNumber(raw);
   }
 
+  /* 체중 칸 전용: 소수점 쉼표(4,5 → 4.5)를 허용한다. 규칙은 nutrition.js 한 곳에 있다. */
+  function readWeight(input) {
+    const raw = window.Nutrition.weightInputText(input.value.trim());
+    if (raw === '') return null;
+    return api.parseNumber(raw);
+  }
+
   function allBreeds(pet) { return window.Breeds[pet].concat(window.Breeds.others); }
   function findBreed(pet, id) { return allBreeds(pet).find((b) => b.id === id) || null; }
 
@@ -231,7 +238,7 @@
     });
     [['feedWeight', 'weight'], ['feedTarget', 'target']].forEach(([id, key]) => {
       $(id).addEventListener('input', (e) => {
-        const v = read(e.target);
+        const v = readWeight(e.target);
         change({ [key]: v === null || !Number.isFinite(v) ? v : v * unitKg() });
       });
     });

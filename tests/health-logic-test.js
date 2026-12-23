@@ -130,6 +130,21 @@ for (const lang of ['ko', 'en', 'ja']) {
   ok(`${lang}: 잠금 문구 feed.reason.health`, I18N[lang].feed.reason.health);
 }
 
+/* 6. 체중 칸 소수점 쉼표 (app.js 의 parseNumber 를 그대로 가져와 함께 검사) */
+{
+  const src = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  const m = /function parseNumber\(str\) \{[\s\S]*?\n  \}/.exec(src);
+  ok('app.js parseNumber 찾음', m);
+  const parseNumber = vm.runInNewContext('(' + m[0] + ')');
+  const weight = (raw) => parseNumber(Nutrition.weightInputText(raw));
+  for (const [raw, want] of [['4,5', 4.5], ['4.5', 4.5], ['12,25', 12.25], [' 4,5 ', 4.5], ['0,8', 0.8], ['4', 4], ['1,500', 1500], ['1,234,5', 12345], ['4,', 4], [',5', 5]]) {
+    eq(`체중 "${raw}"`, weight(raw), want);
+  }
+  for (const raw of ['abc', '.', '-', '']) eq(`체중 "${raw}" 숫자 아님`, Number.isNaN(weight(raw)), true);
+  eq('다른 칸은 그대로: parseNumber("4,5")', parseNumber('4,5'), 45);
+  eq('문자열 아닌 값은 그대로', Nutrition.weightInputText(null), null);
+}
+
 console.log(`[health-logic] ${pass} 통과 · ${fails.length} 실패`);
 if (fails.length) {
   console.log(fails.slice(0, 40).map((f) => '  ✗ ' + f).join('\n'));
