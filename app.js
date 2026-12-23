@@ -1131,7 +1131,7 @@
 
     els.copyBtn.addEventListener('click', copyLink);
 
-    document.querySelectorAll('.link-btn, .modal-tab').forEach((btn) => {
+    document.querySelectorAll('.link-btn[data-legal], .modal-tab').forEach((btn) => {
       btn.addEventListener('click', () => openLegal(btn.dataset.legal));
     });
     els.legalClose.addEventListener('click', closeLegal);

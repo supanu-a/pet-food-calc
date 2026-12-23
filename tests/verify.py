@@ -54,7 +54,7 @@ KST = timezone(timedelta(hours=9))
 LB = 453.59237
 OZ = 28.349523125
 PER_LB_FACTOR = LB / 100.0
-CACHE_NAME = 'pet-food-calc-v5-1'
+CACHE_NAME = 'pet-food-calc-v5-2'
 SHOT_NAMES = [
     'farmersdog-mobile-step1.png',
     'farmersdog-mobile-step2.png',
@@ -3303,6 +3303,57 @@ def v51_notes(browser, c, shots):
 
 
 # ---------------------------------------------------------------------------
+# ㊸ v5.2 대표 주소 · 허브 링크
+# ---------------------------------------------------------------------------
+CANONICAL = 'https://pet-food-calc-18c.pages.dev/'
+
+
+def v52_canonical_hub(browser, c, shots):
+    h = open_page(browser, viewport={'width': 390, 'height': 844})
+    page = h['page']
+    hub = '.legal-links a.link-btn[data-i18n="footer.hub"]'
+    try:
+        attr = lambda sel, name: page.evaluate('([s, n]) => [...document.querySelectorAll(s)].map((e) => e.getAttribute(n))', [sel, name])
+        c.eq('canonical 1개', attr('link[rel=canonical]', 'href'), [CANONICAL])
+        c.eq('og:url 1개', attr('meta[property="og:url"]', 'content'), [CANONICAL])
+        c.eq('hreflang 없음', attr('link[hreflang]', 'href'), [])
+        robots = page.request.get(BASE + '/robots.txt')
+        c.eq('robots.txt 200', robots.status, 200)
+        c.eq('robots.txt 내용', robots.text().split('\n')[:3], ['User-agent: *', 'Allow: /', f'Sitemap: {CANONICAL}sitemap.xml'])
+        sitemap = page.request.get(BASE + '/sitemap.xml')
+        c.eq('sitemap.xml 200', sitemap.status, 200)
+        import xml.etree.ElementTree as ET
+        ns = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+        tree = ET.fromstring(sitemap.body())
+        c.eq('sitemap URL', [(u.findtext(ns + 'loc'), u.findtext(ns + 'lastmod')) for u in tree.findall(ns + 'url')], [(CANONICAL, '2026-12-23')])
+        c.eq('허브 href·target·rel', [attr(hub, 'href'), attr(hub, 'target'), attr(hub, 'rel')],
+             [['https://tools-123.pages.dev'], ['_blank'], ['noopener noreferrer']])
+        for lang, label in [('ko', '다른 계산기 보기'), ('en', 'More tools'), ('ja', '他の計算ツール')]:
+            page.click(f'.lang-btn[data-lang="{lang}"]')
+            page.wait_for_function(f'document.documentElement.lang === "{lang}"')
+            c.eq(f'{lang}: 라벨', txt(page, hub), label)
+            page.locator(hub).scroll_into_view_if_needed()
+            box = page.locator(hub).bounding_box()
+            c.check(f'{lang}: 390 에서 보임·44px', page.locator(hub).is_visible() and box['height'] >= 44 and box['x'] >= 0 and box['x'] + box['width'] <= 390, box)
+        page.click('.lang-btn[data-lang="ko"]')
+        page.wait_for_function('document.documentElement.lang === "ko"')
+        # 외부로 나가지 않고 클릭 동작만 확인: 새 창 대상이며 법적 모달은 열리지 않는다
+        h['ctx'].route('https://tools-123.pages.dev/**', lambda route: route.fulfill(status=200, content_type='text/html', body='<p>hub</p>'))
+        with h['ctx'].expect_page() as popup:
+            page.click(hub)
+        c.eq('새 창 주소', popup.value.url, 'https://tools-123.pages.dev/')
+        popup.value.close()
+        c.eq('법적 모달 안 열림', page.locator('#legalModal').is_hidden(), True)
+        page.click('.legal-links .link-btn[data-legal="privacy"]')
+        c.eq('법적 모달 동작 유지', page.locator('#legalModal').is_visible(), True)
+        page.click('#legalClose')
+        page.locator('.site-footer').scroll_into_view_if_needed()
+        shot(page, 'v52-footer-390.png', shots)
+    finally:
+        done(c, h)
+
+
+# ---------------------------------------------------------------------------
 def main():
     global BASE
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -3357,6 +3408,7 @@ def main():
         ('㊵ 무효 자동값 안내 · 수동값 보존', v51_stale),
         ('㊶ 응급 경고 범위', v51_urgent),
         ('㊷ 생애주기·DM 안내 · IRIS 링크', v51_notes),
+        ('㊸ 대표 주소 canonical·sitemap·robots · 허브 링크', v52_canonical_hub),
     ]
     try:
         with sync_playwright() as p:
