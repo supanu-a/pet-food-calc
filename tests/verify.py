@@ -54,7 +54,7 @@ KST = timezone(timedelta(hours=9))
 LB = 453.59237
 OZ = 28.349523125
 PER_LB_FACTOR = LB / 100.0
-CACHE_NAME = 'pet-food-calc-v4-2'
+CACHE_NAME = 'pet-food-calc-v5'
 SHOT_NAMES = [
     'farmersdog-mobile-step1.png',
     'farmersdog-mobile-step2.png',
@@ -2913,6 +2913,245 @@ def v41_min_apply(browser, c, shots):
 
 
 # ---------------------------------------------------------------------------
+# ㉞~㊳ v5
+# ---------------------------------------------------------------------------
+STAGE_VALUES = ['growth', 'adult', 'senior', 'unknown']
+HEALTH_VALUES = ['none', 'kidney', 'cardiac', 'diabetes', 'urinary', 'digestive', 'allergy', 'joint', 'weight', 'multiple', 'unknown']
+HEALTH_LOCK_KO = '건강 상태가 있을 땐 급여량을 자동으로 계산하지 않아요. 아래 체크리스트로 수의사와 상담해 주세요.'
+
+
+def pick(page, group, value):
+    page.click(f'#{group} button[data-value="{value}"]')
+
+
+def pressed(page, group):
+    return page.evaluate("(id) => [...document.querySelectorAll('#' + id + ' button[aria-pressed=true]')].map((b) => b.dataset.value)", group)
+
+
+def v5_chips(browser, c, shots):
+    h = open_feed(browser, viewport={'width': 390, 'height': 844})
+    page = h['page']
+    try:
+        c.eq('생애주기 칩', page.evaluate("[...document.querySelectorAll('#feedStage button')].map((b) => b.dataset.value)"), STAGE_VALUES)
+        c.eq('건강 상태 칩', page.evaluate("[...document.querySelectorAll('#feedHealth button')].map((b) => b.dataset.value)"), HEALTH_VALUES)
+        c.eq('생애주기 기본', pressed(page, 'feedStage'), ['unknown'])
+        c.eq('건강 상태 기본', pressed(page, 'feedHealth'), ['none'])
+        for v in STAGE_VALUES:
+            pick(page, 'feedStage', v)
+            c.eq(f'생애주기 {v} 단일 선택', pressed(page, 'feedStage'), [v])
+        for v in HEALTH_VALUES:
+            pick(page, 'feedHealth', v)
+            c.eq(f'건강 {v} 단일 선택', pressed(page, 'feedHealth'), [v])
+            c.eq(f'{v}: 복수 안내', page.locator('#careMultiple').is_visible(), v == 'multiple')
+        pick(page, 'feedHealth', 'multiple')
+        c.eq('복수 안내 문구', txt(page, '#careMultiple'), '여러 상태가 겹치면 수의사 상담을 우선하세요.')
+        pick(page, 'feedStage', 'senior')
+        page.click('#petChips .chip[data-pet="cat"]')
+        c.eq('고양이는 따로: 생애주기', pressed(page, 'feedStage'), ['unknown'])
+        c.eq('고양이 라벨', [txt(page, '#feedStage button[data-value="growth"]'), txt(page, '#feedStage button[data-value="adult"]')], ['성장기 (키튼)', '성묘'])
+        page.click('#petChips .chip[data-pet="dog"]')
+        c.eq('강아지 라벨', [txt(page, '#feedStage button[data-value="growth"]'), txt(page, '#feedStage button[data-value="adult"]')], ['성장기 (퍼피)', '성견'])
+        saved = page.evaluate("JSON.parse(localStorage.getItem('pfc.inputs')).feed.profiles.dog")
+        c.eq('pfc.inputs 저장', [saved['lifeStage'], saved['health']], ['senior', 'multiple'])
+        page.goto(BASE + '/?today=' + TODAY)
+        wait_ready(page)
+        c.eq('복원', [pressed(page, 'feedStage'), pressed(page, 'feedHealth')], [['senior'], ['multiple']])
+        page.evaluate("() => { const d = JSON.parse(localStorage.getItem('pfc.inputs')); d.feed.profiles.dog.lifeStage = 'x'; d.feed.profiles.dog.health = 7; localStorage.setItem('pfc.inputs', JSON.stringify(d)); }")
+        page.goto(BASE + '/?today=' + TODAY)
+        wait_ready(page)
+        c.eq('잘못된 저장값은 기본값', [pressed(page, 'feedStage'), pressed(page, 'feedHealth')], [['unknown'], ['none']])
+    finally:
+        done(c, h)
+
+
+def v5_lock(browser, c, shots):
+    h = open_feed(browser, 'cat')
+    page = h['page']
+    try:
+        feed(page, '4', 'neutered', '4000')
+        for stage in ['unknown', 'adult', 'senior']:
+            pick(page, 'feedStage', stage)
+            c.eq(f'{stage}: 계산 허용', [txt(page, '#feedBig'), page.locator('#feedApply').is_enabled()], [HEAD_KO, True])
+        for health in HEALTH_VALUES[1:]:
+            pick(page, 'feedHealth', 'none')
+            page.click('#feedApply')
+            page.evaluate("document.getElementById('feedPanel').open = true")
+            c.eq(f'{health}: 잠금 전 배지', page.locator('#autoBadge').is_visible(), True)
+            pick(page, 'feedHealth', health)
+            c.eq(f'{health}: 배지 해제', page.locator('#autoBadge').is_hidden(), True)
+            c.eq(f'{health}: 값 숨김', [txt(page, '#feedBig'), page.evaluate("document.getElementById('feedBasis').textContent")], ['—', ''])
+            c.eq(f'{health}: 문구', txt(page, '#feedReason'), HEALTH_LOCK_KO)
+            locked(c, page, health)
+        c.eq('잠금 문구는 결과 카드 맨 위', page.evaluate("document.querySelector('.feed-result').firstElementChild.id"), 'feedReason')
+        pick(page, 'feedHealth', 'none')
+        c.eq('해제 후 복귀', [txt(page, '#feedBig'), page.locator('#feedApply').is_enabled()], [HEAD_KO, True])
+        pick(page, 'feedStage', 'growth')
+        c.eq('성장기 생애주기: 값 숨김', txt(page, '#feedBig'), '—')
+        locked(c, page, '성장기 생애주기', UNSUPPORTED_KO)
+        pick(page, 'feedStage', 'adult')
+        c.eq('성견/성묘로 해제', page.locator('#feedApply').is_enabled(), True)
+        page.check('#feedRestricted')
+        locked(c, page, '기존 제한 잠금')
+        page.uncheck('#feedRestricted')
+        pick(page, 'feedStatus', 'loss')
+        locked(c, page, '감량 목표 미입력')
+        for kw, reason in [({'health': 'kidney'}, 'health'), ({'lifeStage': 'growth'}, 'growth'), ({'health': 'unknown', 'weightKg': None}, 'health'),
+                           ({'lifeStage': 'growth', 'status': None}, 'growth')]:
+            r = estimate_js(page, **kw)
+            c.eq(f'판정 {kw}', [r['reason'], r['mer'], r['grams'], r['applyG']], [reason, None, None, None])
+        for stage in ['unknown', 'adult', 'senior']:
+            c.eq(f'판정 {stage} 허용', estimate_js(page, lifeStage=stage, health='none')['reason'], None)
+    finally:
+        done(c, h)
+
+
+def v5_guide(browser, c, shots):
+    h = open_feed(browser, viewport={'width': 390, 'height': 844})
+    page = h['page']
+    boxes = lambda: page.evaluate("[...document.querySelectorAll('#careBody input[type=checkbox]')].map((b) => b.checked)")
+    try:
+        c.eq('제목', txt(page, '.care-title'), '나이·건강에 맞는 사료, 이렇게 골라보세요')
+        c.eq('접힌 상태', page.evaluate("document.getElementById('careGuide').open"), False)
+        c.eq('면책 상시 노출', page.locator('.care-note').first.is_visible(), True)
+        c.eq('면책 문구', txt(page, '.care-note'), '참고용 정보예요. 수의사 상담이 우선이에요.')
+        c.eq('결과 카드 아래', page.evaluate("!!(document.querySelector('.feed-result').compareDocumentPosition(document.getElementById('careBox')) & 4)"), True)
+        for v in HEALTH_VALUES:
+            pick(page, 'feedHealth', v)
+            c.eq(f'{v}: 단계 고지', page.locator('#careStageNote').is_visible(), v != 'none')
+            c.eq(f'{v}: 요로 경고', page.locator('#careUrgent').is_visible(), v == 'urinary')
+        pick(page, 'feedHealth', 'urinary')
+        c.eq('응급 문구', txt(page, '#careUrgent'), '배뇨하려다 거의/전혀 못 하면 즉시 동물병원에 가세요.')
+        pick(page, 'feedHealth', 'kidney')
+        page.click('#careGuide > summary')
+        c.eq('4개 구역 순서', page.evaluate("[...document.querySelectorAll('#careBody h4')].map((n) => n.textContent)"),
+             ['확인할 영양 성분', '임의 변경 주의', '수의사 질문 포인트', '사료 선택 체크리스트'])
+        c.contains('신장 소재', txt(page, '#careBody'), '인·단백질·열량·칼륨')
+        c.contains('행동형 체크 항목', txt(page, '#careBody'), '라벨에서 인 함량과 급여 기준을 확인했나요?')
+        c.contains('AAFCO 안내', txt(page, '#careBody'), '미국 사료 라벨 모델 기준')
+        c.eq('제휴 문구 미노출', [w for w in ['조건에 맞는 제품 검색', '수수료'] if w in body_text(page)], [])
+        before = page.evaluate('JSON.stringify(localStorage)')
+        page.locator('#careBody input[type=checkbox]').first.check()
+        c.eq('체크됨', boxes()[0], True)
+        c.eq('체크 상태 저장 안 함', page.evaluate('JSON.stringify(localStorage)'), before)
+        page.fill('#feedWeight', '5')
+        c.eq('다른 입력에는 체크 유지', boxes()[0], True)
+        sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.check('가로 넘침 없음', sw[0] <= sw[1], sw)
+        sizes = page.evaluate("[...document.querySelectorAll('#feedStage button, #feedHealth button, #careGuide > summary, .care-checklist label')].map((n) => n.getBoundingClientRect().height)")
+        c.check('터치 44px', min(sizes) >= 44, min(sizes))
+        page.locator('#careBox').scroll_into_view_if_needed()
+        shot(page, 'v5-care-390.png', shots)
+        page.goto(BASE + '/?today=' + TODAY)
+        wait_ready(page)
+        c.eq('새로고침하면 체크 해제', any(boxes()), False)
+        page.evaluate("document.getElementById('moreSettings').open = true; document.getElementById('feedPanel').open = true")
+        pick(page, 'feedHealth', 'diabetes')
+        c.contains('당뇨(개)', page.evaluate("document.getElementById('careBody').textContent"), '섬유')
+        page.click('#petChips .chip[data-pet="cat"]')
+        pick(page, 'feedHealth', 'diabetes')
+        c.contains('당뇨(고양이)', page.evaluate("document.getElementById('careBody').textContent"), '탄수화물')
+        pick(page, 'feedHealth', 'none')
+        for stage, word in [('growth', '새끼 고양이 성장용'), ('adult', '근육(MCS)'), ('senior', '별도의 시니어 영양 기준이 없다')]:
+            pick(page, 'feedStage', stage)
+            c.contains(f'{stage} 체크', page.evaluate("document.getElementById('careBody').textContent"), word)
+    finally:
+        done(c, h)
+
+
+def v5_i18n(browser, c, shots):
+    def flat(node, prefix=''):
+        if not isinstance(node, dict):
+            return {prefix: node}
+        out = {}
+        for k, v in node.items():
+            out.update(flat(v, f'{prefix}.{k}' if prefix else k))
+        return out
+    langs = {l: flat(json.loads((SITE_DIR / 'i18n' / f'{l}.json').read_text(encoding='utf-8'))) for l in ['ko', 'en', 'ja']}
+    for l in ['en', 'ja']:
+        c.eq(f'{l}: 키 누락·초과 0', sorted(set(langs['ko']) ^ set(langs[l])), [])
+    c.eq('빈 문구 0', [f'{l}:{k}' for l, d in langs.items() for k, v in d.items() if k.startswith('care.') and not str(v).strip()], [])
+    guides = (SITE_DIR / 'health-guides.js').read_text(encoding='utf-8')
+    used = set(re.findall(r"'(item\.[A-Za-z]+\.[a-z]+\d+)'", guides))
+    c.eq('가이드 키 모두 정의', sorted(used - {k[5:] for k in langs['ko'] if k.startswith('care.')}), [])
+    banned = ['피할 ' + '성분', 'ingredients to ' + 'avoid', '避ける' + '成分', '避けるべき' + '成分']
+    files = [p for p in SITE_DIR.rglob('*') if p.suffix in ('.js', '.json', '.html', '.css', '.md', '.py') and 'node_modules' not in p.parts and p.name != 'last-run.json']
+    c.eq('금지 표현 0건', [f'{p.name}:{w}' for p in files for w in banned if w.lower() in p.read_text(encoding='utf-8', errors='ignore').lower()], [])
+    h = open_feed(browser)
+    page = h['page']
+    try:
+        for lang in ['ko', 'en', 'ja']:
+            page.click(f'.lang-btn[data-lang="{lang}"]')
+            page.wait_for_function(f'document.documentElement.lang === "{lang}"')
+            bad = []
+            for pet in ['dog', 'cat']:
+                page.click(f'#petChips .chip[data-pet="{pet}"]')
+                page.evaluate("document.getElementById('feedPanel').open = true")
+                for health in HEALTH_VALUES:
+                    pick(page, 'feedHealth', health)
+                    for stage in STAGE_VALUES:
+                        pick(page, 'feedStage', stage)
+                        text = page.evaluate("document.getElementById('feedPanel').textContent")
+                        found = re.findall(r'(?:care|feed|item)\.[A-Za-z]+[A-Za-z0-9.]*', text)
+                        bad += [f'{pet}/{health}/{stage}: {k}' for k in found]
+            c.eq(f'{lang}: 원시 키 노출 0', bad[:5], [])
+            pick(page, 'feedHealth', 'kidney')
+            c.eq(f'{lang}: 잠금 문구', txt(page, '#feedReason'), langs[lang]['feed.reason.health'])
+            c.eq(f'{lang}: 제목', txt(page, '.care-title'), langs[lang]['care.title'])
+    finally:
+        done(c, h)
+
+
+def v5_sw_update(browser, c, shots):
+    import shutil
+    import tempfile
+    tmp = Path(tempfile.mkdtemp(prefix='pfc-sw5-'))
+    root = tmp / 'site'
+    shutil.copytree(SITE_DIR, root, ignore=shutil.ignore_patterns('tests', '.git', 'docs'))
+    new_sw = (root / 'sw.js').read_text(encoding='utf-8')
+    new_app = (root / 'app.js').read_text(encoding='utf-8')
+    # v4.2 배포 흉내: 캐시 v4-2, 새 파일 2개는 사전 캐시에 없음
+    old_sw = new_sw.replace(f"'{CACHE_NAME}';", "'pet-food-calc-v4-2';").replace("  './health-guides.js',\n  './care-ui.js',\n", '')
+    (root / 'sw.js').write_text(old_sw, encoding='utf-8')
+    (root / 'app.js').write_text('window.__OLD_BUILD = true;\n' + new_app, encoding='utf-8')
+    server = Server(root)
+    ctx = browser.new_context(locale='ko-KR')
+    page = ctx.new_page()
+    errors, docs = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('request', lambda r: docs.append(r.url) if r.is_navigation_request() else None)
+    keys = 'async () => (await caches.keys()).sort()'
+    try:
+        page.goto(server.base + '/', wait_until='load')
+        wait_ready(page)
+        page.evaluate('navigator.serviceWorker.ready.then(() => true)')
+        page.wait_for_timeout(800)
+        page.reload()
+        wait_ready(page)
+        c.eq('v4-2 캐시 상태', page.evaluate(keys), ['pet-food-calc-v4-2'])
+        (root / 'sw.js').write_text(new_sw, encoding='utf-8')
+        (root / 'app.js').write_text(new_app, encoding='utf-8')
+        docs.clear()
+        page.reload()
+        page.wait_for_function('window.PetCalc && window.PetCalc.ready === true && window.__OLD_BUILD === undefined', timeout=15000)
+        page.wait_for_timeout(1500)
+        c.eq('v5 캐시만 남음', page.evaluate(keys), [CACHE_NAME])
+        c.eq('새로고침 1 + 자동 1', len(docs), 2)
+        cached = page.evaluate("async (n) => (await (await caches.open(n)).keys()).map((r) => r.url.split('/').pop())", CACHE_NAME)
+        c.eq('새 파일 사전 캐시', [f for f in ['health-guides.js', 'care-ui.js'] if f not in cached], [])
+        server.close()
+        server = None
+        page.reload()
+        wait_ready(page)
+        c.eq('오프라인에서 가이드 동작', page.evaluate("document.querySelectorAll('#careBody h4').length"), 4)
+        c.eq('페이지 예외 0', errors, [])
+    finally:
+        ctx.close()
+        if server:
+            server.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
 def main():
     global BASE
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -2958,6 +3197,11 @@ def main():
         ('㉛ 서비스 워커 캐시 갱신 · 1회 새로고침', v41_sw_update),
         ('㉜ 성별 모름 라벨 · 2종 수·암 병기', v41_sex_labels),
         ('㉝ 최솟값 적용 · 요약', v41_min_apply),
+        ('㉞ 생애주기·건강 상태 칩 · 저장/복원', v5_chips),
+        ('㉟ 잠금/해제 · 단일 판정', v5_lock),
+        ('㊱ 가이드 · 응급 경고 · 체크박스 비저장', v5_guide),
+        ('㊲ 3개 언어 키 · 금지 표현 0', v5_i18n),
+        ('㊳ 서비스 워커 v4-2 → v5', v5_sw_update),
     ]
     try:
         with sync_playwright() as p:

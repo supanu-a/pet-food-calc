@@ -23,18 +23,29 @@
 
   const roundG = (g) => (g < 10 ? Math.round(g * 10) / 10 : Math.round(g));
 
+  /* 입력 상태만으로 자동 계산을 막아야 하는 이유. 없으면 null.
+   * 잠금이면 추정 수치(kcal·g)를 만들지 않는다. */
+  function lockReason({ health = 'none', lifeStage = 'unknown', status = null, restricted = false }) {
+    if (health !== 'none') return 'health';
+    if (restricted) return 'restricted';
+    if (lifeStage === 'growth' || status === 'growth') return 'growth';
+    return null;
+  }
+
   /* reason === null 일 때만 급여량에 적용할 수 있다. */
   function estimate(input) {
     const out = { reason: null, rer: null, factor: null, mer: null, grams: null, applyG: null, basisKg: null, basis: null, treats: 0, treatsAssumed: false };
     const lock = (reason) => { out.reason = reason; return out; };
 
-    if (input.restricted) return lock('restricted');
+    // 건강 상태·제한·생애주기 성장기는 다른 입력과 상관없이 먼저 잠근다.
+    const blocked = lockReason(input);
+    // 성장기 상태만 고른 경우는 체중·월령 안내를 먼저 보여 준 뒤 잠근다.
+    if (blocked && !(blocked === 'growth' && input.lifeStage !== 'growth')) return lock(blocked);
     if (!positive(input.weightKg)) return lock('weight');
     if (!input.status) return lock('status');
     const factor = factorRange(input.pet, input.status, input.age);
     if (!factor) return lock('age');
-    // 성장기는 자동 계산을 지원하지 않는다. 추정 수치도 내보내지 않는다.
-    if (input.status === 'growth') return lock('growth');
+    if (blocked) return lock(blocked);
 
     let basisKg = input.weightKg;
     out.basis = 'current';
@@ -92,5 +103,5 @@
     return { status: 'within', diffKg: 0 };
   }
 
-  window.Nutrition = { LB_KG, FACTORS, rer, factorRange, estimate, reference, compare };
+  window.Nutrition = { LB_KG, FACTORS, rer, factorRange, lockReason, estimate, reference, compare };
 })();

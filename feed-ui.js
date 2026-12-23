@@ -7,9 +7,11 @@
   const SEXES = ['male', 'female', 'unknown'];
   const STATUSES = ['neutered', 'intact', 'inactive', 'growth', 'loss'];
   const AGES = ['under4', 'from4'];
+  const LIFE_STAGES = ['growth', 'adult', 'senior', 'unknown'];
+  const HEALTH = ['none', 'kidney', 'cardiac', 'diabetes', 'urinary', 'digestive', 'allergy', 'joint', 'weight', 'multiple', 'unknown'];
   // 암수 범위 차이가 커서 성별 모름일 때 따로 보여 주는 품종
   const SPLIT_SEX = ['poodle-standard', 'cardigan-welsh-corgi'];
-  const blank = () => ({ breed: 'unknown', sex: 'unknown', weight: null, status: null, age: null, target: null, food: null, foodUnit: 'kg', treats: null, restricted: false });
+  const blank = () => ({ breed: 'unknown', sex: 'unknown', weight: null, status: null, age: null, target: null, food: null, foodUnit: 'kg', treats: null, restricted: false, lifeStage: 'unknown', health: 'none' });
 
   const profiles = { dog: blank(), cat: blank() };
   let applied = null; // { pet, grams }
@@ -181,6 +183,9 @@
     setChips('feedSex', p.sex);
     setChips('feedStatus', p.status);
     setChips('feedAge', p.age);
+    setChips('feedStage', p.lifeStage);
+    setChips('feedHealth', p.health);
+    window.CareUI.render({ t: api.t, lang: ctx.lang, pet: ctx.pet, health: p.health, lifeStage: p.lifeStage });
     $('feedAgeRow').hidden = !(p.status === 'growth' && ctx.pet === 'dog');
     $('feedTargetRow').hidden = p.status !== 'loss';
     setInput('feedWeight', p.weight === null ? null : p.weight / unitKg());
@@ -209,7 +214,7 @@
   function wire() {
     $('feedSearch').addEventListener('input', (e) => { filterText = e.target.value.trim(); renderBreedList(); });
     $('feedBreed').addEventListener('change', (e) => change({ breed: e.target.value }));
-    [['feedSex', 'sex'], ['feedStatus', 'status'], ['feedAge', 'age']].forEach(([id, key]) => {
+    [['feedSex', 'sex'], ['feedStatus', 'status'], ['feedAge', 'age'], ['feedStage', 'lifeStage'], ['feedHealth', 'health']].forEach(([id, key]) => {
       $(id).addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (b) change({ [key]: b.dataset.value });
@@ -262,6 +267,8 @@
         ['weight', 'target', 'food', 'treats'].forEach((k) => { p[k] = numberOrNull(s[k]); });
         if (s.foodUnit === 'kg' || s.foodUnit === '100g') p.foodUnit = s.foodUnit;
         p.restricted = s.restricted === true;
+        if (LIFE_STAGES.includes(s.lifeStage)) p.lifeStage = s.lifeStage;
+        if (HEALTH.includes(s.health)) p.health = s.health;
       });
       const a = data.applied;
       applied = a && PETS.includes(a.pet) && Number.isFinite(a.grams) ? { pet: a.pet, grams: a.grams } : null;

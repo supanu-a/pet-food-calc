@@ -193,6 +193,15 @@
                       <label class="field-label" for="feedTarget"><span data-feed="target"></span> (<span class="feed-unit">kg</span>)</label>
                       <input class="text-input" id="feedTarget" type="text" inputmode="decimal" autocomplete="off" maxlength="9">
                     </div></div>
+                    <div id="careStageRow" hidden>
+                      <span class="field-label" data-care="stageLabel"></span>
+                      <div class="chips" role="group" id="feedStage"><button type="button" class="chip" data-value="growth" aria-pressed="false" data-care="stage.growth"></button><button type="button" class="chip" data-value="adult" aria-pressed="false" data-care="stage.adult"></button><button type="button" class="chip" data-value="senior" aria-pressed="false" data-care="stage.senior"></button><button type="button" class="chip" data-value="unknown" aria-pressed="false" data-care="stage.unknown"></button></div>
+                    </div>
+                    <div id="careHealthRow" hidden>
+                      <span class="field-label" data-care="healthLabel"></span>
+                      <div class="chips" role="group" id="feedHealth"><button type="button" class="chip" data-value="none" aria-pressed="false" data-care="health.none"></button><button type="button" class="chip" data-value="kidney" aria-pressed="false" data-care="health.kidney"></button><button type="button" class="chip" data-value="cardiac" aria-pressed="false" data-care="health.cardiac"></button><button type="button" class="chip" data-value="diabetes" aria-pressed="false" data-care="health.diabetes"></button><button type="button" class="chip" data-value="urinary" aria-pressed="false" data-care="health.urinary"></button><button type="button" class="chip" data-value="digestive" aria-pressed="false" data-care="health.digestive"></button><button type="button" class="chip" data-value="allergy" aria-pressed="false" data-care="health.allergy"></button><button type="button" class="chip" data-value="joint" aria-pressed="false" data-care="health.joint"></button><button type="button" class="chip" data-value="weight" aria-pressed="false" data-care="health.weight"></button><button type="button" class="chip" data-value="multiple" aria-pressed="false" data-care="health.multiple"></button><button type="button" class="chip" data-value="unknown" aria-pressed="false" data-care="health.unknown"></button></div>
+                      <p class="feed-reason" id="careMultiple" data-care="multipleNote" hidden></p>
+                    </div>
                     <label class="feed-check"><input type="checkbox" id="feedRestricted"><span data-feed="restricted"></span></label>
                     <div class="sub-grid">
                     <div class="sub-field">
@@ -206,13 +215,24 @@
                     </div>
                     </div>
                     <div class="feed-result" aria-live="polite">
+                      <p class="feed-reason" id="feedReason" hidden></p>
                       <span class="field-label" id="feedResultLabel"></span>
                       <p class="feed-big" id="feedBig">—</p>
                       <p class="feed-small feed-basis" id="feedBasis"></p>
-                      <p class="feed-reason" id="feedReason" hidden></p>
                     </div>
                     <p class="feed-small" id="feedRangeNote"></p>
                     <button type="button" class="feed-apply" id="feedApply" disabled></button>
+                    <div class="care" id="careBox" hidden>
+                      <p class="care-urgent" id="careUrgent" role="alert" data-care="urgent" hidden></p>
+                      <details class="care-guide" id="careGuide">
+                        <summary>
+                          <span class="care-title" data-care="title"></span>
+                          <span class="care-note" data-care="disclaimer"></span>
+                          <span class="care-note care-stage-note" id="careStageNote" data-care="stageNote" hidden></span>
+                        </summary>
+                        <div class="care-body" id="careBody"></div>
+                      </details>
+                    </div>
                     <p class="feed-small" data-feed="disclaimer"></p>
                   </div>
                 </details>
@@ -397,6 +417,8 @@
 
   <script src="./breeds.js" defer></script>
   <script src="./nutrition.js" defer></script>
+  <script src="./health-guides.js" defer></script>
+  <script src="./care-ui.js" defer></script>
   <script src="./feed-ui.js" defer></script>
   <script src="./app.js" defer></script>
 </body>

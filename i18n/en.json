@@ -203,7 +203,8 @@
       "treatsOver": "Treats exceed the daily amount. Reduce the treats and enter again",
       "noFood": "Add food energy to get grams",
       "food": "Food energy must be above 0",
-      "growth": "Automatic calculation isn't supported for this condition. Please consult your vet"
+      "growth": "Automatic calculation isn't supported for this condition. Please consult your vet",
+      "health": "With a health condition, the daily amount isn’t calculated automatically. Please use the checklist below to talk with your vet."
     },
     "diff": "{d} vs. reference range",
     "rangeNote": "A breed reference range is not a healthy weight or a weight-loss target.",
@@ -213,5 +214,145 @@
     "underBoth": "Reference range for both sexes: under {w}",
     "upToBoth": "Reference range for both sexes: up to {w}",
     "splitSex": "Male {male} · Female {female}"
+  },
+  "care": {
+    "stageLabel": "Life stage",
+    "stage": {
+      "growthDog": "Puppy",
+      "growthCat": "Kitten",
+      "adultDog": "Adult",
+      "adultCat": "Adult",
+      "senior": "Senior",
+      "unknown": "Not sure / skip"
+    },
+    "healthLabel": "Health condition",
+    "health": {
+      "none": "None",
+      "kidney": "Kidney Care",
+      "cardiac": "Heart Care",
+      "diabetes": "Diabetes",
+      "urinary": "Urinary Care",
+      "digestive": "Digestive Care",
+      "allergy": "Food Sensitivity",
+      "joint": "Joint & Mobility",
+      "weight": "Weight Management",
+      "multiple": "Multiple conditions",
+      "unknown": "Not sure"
+    },
+    "multipleNote": "If several conditions overlap, talk to your vet first.",
+    "title": "How to choose food for age and health",
+    "disclaimer": "For reference only. Your vet’s advice comes first.",
+    "stageNote": "Depending on disease stage and blood results, the recommended nutrients can be the exact opposite.",
+    "urgent": "If your pet strains to urinate and passes little or nothing, go to an animal hospital immediately.",
+    "section": {
+      "check": "Nutrients to check",
+      "caution": "Don’t change on your own",
+      "vet": "Questions for your vet",
+      "list": "Food selection checklist"
+    },
+    "aafco": "AAFCO does not certify or approve foods. Read the nutritional adequacy statement only as wording based on the US pet food label model. Don’t judge quality by ingredient order alone.",
+    "sources": "References",
+    "item": {
+      "general": {
+        "check1": "Whether the food is complete and balanced for the current life stage, and its daily kcal",
+        "caution1": "Don’t switch foods suddenly; mix in the new one over several days",
+        "vet1": "Does the amount suit the current body and muscle condition?",
+        "list1": "Did you check the species and life stage on the label?",
+        "list2": "Did you check the kcal content and feeding guide on the label?"
+      },
+      "kidney": {
+        "check1": "Phosphorus, protein, calories and potassium",
+        "caution1": "Don’t cut protein across the board or add potassium on your own",
+        "vet1": "What nutrition targets fit the current stage, blood results and muscle condition?",
+        "list1": "Did you check the phosphorus content and feeding guide on the label?",
+        "list2": "Do you have the latest blood results ready for the consultation?"
+      },
+      "cardiac": {
+        "check1": "Sodium, calories, protein, EPA/DHA and taurine",
+        "caution1": "Avoid salty treats and adding supplements without advice",
+        "vet1": "What limits fit the current stage and medications?",
+        "list1": "Did you check sodium, including treats?",
+        "list2": "Did you write down the supplements currently given?"
+      },
+      "diabetesDog": {
+        "check1": "Consistent meal size and timing, fiber and calories",
+        "caution1": "Don’t change food, skip meals or adjust insulin on your own",
+        "vet1": "What meal plan (amount and timing) fits the treatment?",
+        "list1": "Are you logging meal and insulin times?"
+      },
+      "diabetesCat": {
+        "check1": "Carbohydrate, protein and calories",
+        "caution1": "Don’t change food, skip meals or adjust insulin on your own",
+        "vet1": "What meal plan (amount and timing) fits the treatment?",
+        "list1": "Are you logging meal and insulin times?"
+      },
+      "urinary": {
+        "check1": "Water intake, minerals for the stone type, and urine pH",
+        "caution1": "Don’t acidify urine or supplement on your own (struvite and calcium oxalate need different directions)",
+        "vet1": "Which diet fits the stone type and test results?",
+        "list1": "Are you watching water intake and urination frequency?",
+        "list2": "Do you have the stone analysis or urine test results?"
+      },
+      "digestive": {
+        "check1": "Digestibility, fat, fiber type and protein source",
+        "caution1": "Don’t assume low fat or high fiber is always right",
+        "vet1": "What causes the repeated vomiting or diarrhea, and when should the diet change?",
+        "list1": "Did you record vomiting, diarrhea and what was eaten?"
+      },
+      "allergy": {
+        "check1": "Protein sources, cross-contamination, treats and flavored medicines",
+        "caution1": "Don’t treat “grain-free” or “single ingredient” labels as a therapeutic diet",
+        "vet1": "Is an elimination trial with a hydrolyzed or novel protein needed?",
+        "list1": "Did you list the protein sources in current food, treats and medicines?"
+      },
+      "joint": {
+        "check1": "Calories, body condition, muscle upkeep and EPA/DHA",
+        "caution1": "Don’t give high-dose supplements on your own",
+        "vet1": "Given any other conditions, is supplementation needed?",
+        "list1": "Are you checking weight and body condition regularly?"
+      },
+      "weight": {
+        "check1": "kcal, protein, fiber and nutritional adequacy",
+        "caution1": "No fasting or sharp cuts, especially for cats",
+        "vet1": "What are the target weight, rate of loss and recheck date?",
+        "list1": "Are you recording the daily intake, treats included?"
+      },
+      "multiple": {
+        "check1": "Every diagnosis and the latest test results",
+        "caution1": "Don’t apply a diet meant for one condition on your own; it can conflict with another",
+        "vet1": "Which condition should the diet address first?",
+        "list1": "Do you have the diagnoses, test sheets and medicine list ready?"
+      },
+      "unknown": {
+        "check1": "Recent symptoms and changes in appetite or weight",
+        "caution1": "Don’t start a therapeutic diet or supplement before the condition is checked",
+        "vet1": "What checkups should we get?",
+        "list1": "Did you note the symptoms to show your vet?"
+      },
+      "growthDog": {
+        "check1": "Whether the food suits puppy growth; for large breeds, calcium and phosphorus",
+        "caution1": "Don’t add calcium on your own",
+        "vet1": "What amount suits the growth rate and body condition?",
+        "list1": "Did you check the growth statement, including whether large breeds are covered?"
+      },
+      "growthCat": {
+        "check1": "Whether the food suits kitten growth",
+        "caution1": "Don’t add calcium on your own",
+        "vet1": "What amount suits the growth rate and body condition?",
+        "list1": "Did you check the growth statement on the label?"
+      },
+      "adult": {
+        "check1": "Complete and balanced, kcal, and body (BCS) and muscle (MCS) scores",
+        "caution1": "When treats go up, recheck the food amount too",
+        "vet1": "Are the body and muscle scores appropriate?",
+        "list1": "Did you check weight and body shape recently?"
+      },
+      "senior": {
+        "check1": "Intake, muscle and weight changes",
+        "caution1": "Don’t switch to high-protein, low-protein or low-calorie food just because of age",
+        "vet1": "Should the diet change based on muscle and weight assessment?",
+        "list1": "Did you choose knowing AAFCO has no separate senior nutrient profile?"
+      }
+    }
   }
 }
