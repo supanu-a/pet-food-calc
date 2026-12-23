@@ -140,5 +140,67 @@
     "treatB": "소포장 200g",
     "wetA": "박스 24캔",
     "wetB": "6캔"
+  },
+  "feed": {
+    "title": "급여량 계산",
+    "breed": "품종",
+    "search": "품종 검색",
+    "noMatch": "검색 결과 없음",
+    "weight": "현재 체중",
+    "refTitle": "권장 체중 (품종 참고)",
+    "range": "표준 {range}",
+    "under": "참고 {w} 미만",
+    "upTo": "참고 {w} 이하",
+    "now": "지금 {w}",
+    "within": "품종 참고 범위 내",
+    "outside": "품종 참고 범위 밖",
+    "noRange": "참고 범위 없음",
+    "source": "출처 {org}",
+    "statusLabel": "상태",
+    "target": "수의사 확인 목표 체중",
+    "restricted": "임신·수유, 질환, 저체중, 약 복용 중",
+    "food": "사료 열량",
+    "treats": "간식 kcal/일",
+    "perDay": "하루 권장 급여량",
+    "perDayEnergy": "하루 필요 열량",
+    "basisCurrent": "현재 체중 {w} 기준",
+    "basisTarget": "목표 체중 {w} 기준",
+    "treatsZero": "간식 0kcal 가정",
+    "treatsMinus": "간식 {n}kcal 제외",
+    "apply": "이 값으로 적용",
+    "applyValue": "이 값으로 적용 · {g}g",
+    "badge": "자동 계산됨",
+    "summaryManual": "직접 입력 {g}",
+    "summaryAuto": "자동 계산 {g}",
+    "disclaimer": "본 계산기는 참고용이며, 정확한 급여량은 수의사나 제조사의 안내를 따르세요.",
+    "sex": {
+      "male": "수컷",
+      "female": "암컷",
+      "unknown": "성별 모름"
+    },
+    "status": {
+      "neutered": "중성화",
+      "intact": "미중성화",
+      "inactive": "저활동",
+      "growth": "성장기",
+      "loss": "체중 감량"
+    },
+    "age": {
+      "under4": "4개월 미만",
+      "from4": "4개월 이상"
+    },
+    "reason": {
+      "restricted": "이 경우 급여량은 수의사와 상담해 주세요",
+      "weight": "0보다 큰 체중 필요",
+      "status": "상태 선택 필요",
+      "age": "월령 선택 필요",
+      "target": "수의사 확인 목표 체중 필요 · 수의사 상담",
+      "targetHigh": "목표 체중은 현재 체중보다 낮아야 함",
+      "treats": "간식 열량은 0 이상 숫자",
+      "treatsOver": "간식 열량이 하루 필요 열량 이상",
+      "noFood": "g 계산에는 사료 열량 필요",
+      "food": "0보다 큰 사료 열량 필요",
+      "growth": "성장기는 참고 추정만 · 급여량은 수의사와 확인"
+    }
   }
 }

@@ -1448,3 +1448,30 @@ details.fold[open] > summary {
     transition: none !important;
   }
 }
+
+/* ===== 급여량 계산 패널 ===== */
+.feed[hidden], .auto-badge[hidden], .feed [hidden] { display: none !important; }
+.auto-badge { margin: 0 auto 0 6px; padding: 2px 7px; border-radius: 999px; background: #e3ebdd; color: var(--kale); font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+.feed { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--frame); }
+.feed > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; min-height: 44px; padding: 6px 12px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 700; color: var(--kale); }
+.feed > summary::-webkit-details-marker { display: none; }
+.feed-title::before { content: '▸'; display: inline-block; margin-right: 6px; }
+.feed[open] .feed-title::before { content: '▾'; }
+.feed-summary { font-size: 12px; font-weight: 600; color: var(--moss); }
+.feed-body { display: flex; flex-direction: column; gap: 10px; padding: 4px 10px 12px; }
+.feed-body p { margin: 0; font-size: 12.5px; line-height: 1.45; }
+.feed-body select.text-input, .feed-body input[type='search'] { margin-top: 6px; width: 100%; height: 44px; font-size: 16px; }
+.feed-body .sub-field input[type='text'] { font-size: 16px; }
+.feed-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 12.5px; font-weight: 600; }
+.feed-check input { width: 20px; height: 20px; flex: none; accent-color: var(--kale); }
+.feed-bar { position: relative; height: 10px; margin: 4px 7px 10px; border-radius: 999px; background: var(--line-soft); }
+.feed-bar-range { position: absolute; top: 0; bottom: 0; background: #b9ccae; border-radius: 999px; }
+.feed-bar-mark { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
+.feed-status { font-weight: 700; }
+.feed-result { padding: 10px 12px; border-radius: 12px; background: var(--card); }
+.feed-body .feed-big { font-size: 30px; font-weight: 700; line-height: 1.2; color: var(--kale); overflow-wrap: anywhere; }
+.feed-body .feed-small { font-size: 11px; color: var(--moss); }
+.feed-basis { white-space: pre-line; }
+.feed-body .feed-reason { margin-top: 6px; font-weight: 700; color: #9a4a12; }
+.feed-apply { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: var(--kale); color: var(--frame); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.feed-apply:disabled { background: var(--line); color: #5c5f50; cursor: not-allowed; }

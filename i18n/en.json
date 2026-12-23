@@ -140,5 +140,67 @@
     "treatB": "Small 200g",
     "wetA": "24-can case",
     "wetB": "6 cans"
+  },
+  "feed": {
+    "title": "Portion calculator",
+    "breed": "Breed",
+    "search": "Search breeds",
+    "noMatch": "No matching breed",
+    "weight": "Current weight",
+    "refTitle": "Recommended Weight (breed reference)",
+    "range": "Standard {range}",
+    "under": "Reference under {w}",
+    "upTo": "Reference up to {w}",
+    "now": "Now {w}",
+    "within": "Within Standard Range",
+    "outside": "Outside Standard Range",
+    "noRange": "No reference range",
+    "source": "Source: {org}",
+    "statusLabel": "Life stage",
+    "target": "Vet-confirmed target weight",
+    "restricted": "Pregnant, nursing, ill, underweight or on medication",
+    "food": "Food energy",
+    "treats": "Treats kcal/day",
+    "perDay": "Daily portion",
+    "perDayEnergy": "Daily energy",
+    "basisCurrent": "Based on current weight {w}",
+    "basisTarget": "Based on target weight {w}",
+    "treatsZero": "Treats counted as 0 kcal",
+    "treatsMinus": "Less {n} kcal of treats",
+    "apply": "Use this amount",
+    "applyValue": "Use {g} g",
+    "badge": "Calculated",
+    "summaryManual": "Entered {g}",
+    "summaryAuto": "Calculated {g}",
+    "disclaimer": "This calculator is for reference only. Please consult your veterinarian or manufacturer for exact portions.",
+    "sex": {
+      "male": "Male",
+      "female": "Female",
+      "unknown": "Sex unknown"
+    },
+    "status": {
+      "neutered": "Neutered",
+      "intact": "Intact",
+      "inactive": "Low activity",
+      "growth": "Growing",
+      "loss": "Weight loss"
+    },
+    "age": {
+      "under4": "Under 4 months",
+      "from4": "4 months or older"
+    },
+    "reason": {
+      "restricted": "Ask your veterinarian about portions",
+      "weight": "Enter a weight above 0",
+      "status": "Choose a life stage",
+      "age": "Choose an age",
+      "target": "Vet-confirmed target weight needed. Ask your vet",
+      "targetHigh": "Target must be below current weight",
+      "treats": "Treat calories must be 0 or more",
+      "treatsOver": "Treats meet or exceed daily energy",
+      "noFood": "Add food energy to get grams",
+      "food": "Food energy must be above 0",
+      "growth": "Estimate only for growing pets. Confirm with your vet"
+    }
   }
 }

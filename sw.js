@@ -4,13 +4,16 @@
  * - 모든 경로는 상대경로라 GitHub Pages 하위 경로(/pet-food-calc/)와
  *   Cloudflare Pages 루트(/)에서 모두 동작한다.
  */
-const CACHE_NAME = 'pet-food-calc-v3-patch';
+const CACHE_NAME = 'pet-food-calc-v4-breed';
 
 const PRECACHE = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './breeds.js',
+  './nutrition.js',
+  './feed-ui.js',
   './manifest.json',
   './i18n/ko.json',
   './i18n/en.json',

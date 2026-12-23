@@ -47,6 +47,7 @@
           <form class="amount-card" id="amountForm" novalidate autocomplete="off">
             <label class="trow" for="daily">
               <span class="tlbl" data-i18n="daily.label">하루 급여량</span>
+              <span class="auto-badge" id="autoBadge" data-feed="badge" hidden></span>
               <span class="tval-wrap">
                 <input class="tval-input" id="daily" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="150">
                 <span class="tsuffix" data-i18n="daily.unit">g</span>
@@ -161,6 +162,58 @@
                   <button type="button" data-daily="200">200g</button>
                   <button type="button" data-daily="300">300g</button>
                 </div>
+                <details class="feed" id="feedPanel" hidden>
+                  <summary><span class="feed-title" data-feed="title"></span><span class="feed-summary" id="feedSummary"></span></summary>
+                  <div class="feed-body">
+                    <div>
+                      <label class="field-label" for="feedBreed" data-feed="breed"></label>
+                      <input class="text-input" id="feedSearch" type="search" autocomplete="off" data-feed-placeholder="search">
+                      <select class="text-input" id="feedBreed"></select>
+                      <p class="feed-small" id="feedNoMatch" data-feed="noMatch" hidden></p>
+                    </div>
+                    <div class="chips" role="group" id="feedSex"><button type="button" class="chip" data-value="male" aria-pressed="false" data-feed="sex.male"></button><button type="button" class="chip" data-value="female" aria-pressed="false" data-feed="sex.female"></button><button type="button" class="chip" data-value="unknown" aria-pressed="false" data-feed="sex.unknown"></button></div>
+                    <div class="sub-field">
+                      <label class="field-label" for="feedWeight"><span data-feed="weight"></span> (<span class="feed-unit">kg</span>)</label>
+                      <input class="text-input" id="feedWeight" type="text" inputmode="decimal" autocomplete="off" maxlength="9">
+                    </div>
+                    <div class="feed-compare" id="feedCompare">
+                      <span class="field-label" data-feed="refTitle"></span>
+                      <div class="feed-bar" id="feedBar" aria-hidden="true" hidden><span class="feed-bar-range" id="feedBarRange"></span><span class="feed-bar-mark" id="feedBarMark"></span></div>
+                      <p id="feedCompareText"></p>
+                      <p class="feed-status" id="feedCompareStatus"></p>
+                      <p class="feed-small" id="feedSource"></p>
+                    </div>
+                    <div>
+                      <span class="field-label" data-feed="statusLabel"></span>
+                      <div class="chips" role="group" id="feedStatus"><button type="button" class="chip" data-value="neutered" aria-pressed="false" data-feed="status.neutered"></button><button type="button" class="chip" data-value="intact" aria-pressed="false" data-feed="status.intact"></button><button type="button" class="chip" data-value="inactive" aria-pressed="false" data-feed="status.inactive"></button><button type="button" class="chip" data-value="growth" aria-pressed="false" data-feed="status.growth"></button><button type="button" class="chip" data-value="loss" aria-pressed="false" data-feed="status.loss"></button></div>
+                    </div>
+                    <div id="feedAgeRow" hidden><div class="chips" role="group" id="feedAge"><button type="button" class="chip" data-value="under4" aria-pressed="false" data-feed="age.under4"></button><button type="button" class="chip" data-value="from4" aria-pressed="false" data-feed="age.from4"></button></div></div>
+                    <div id="feedTargetRow" hidden><div class="sub-field">
+                      <label class="field-label" for="feedTarget"><span data-feed="target"></span> (<span class="feed-unit">kg</span>)</label>
+                      <input class="text-input" id="feedTarget" type="text" inputmode="decimal" autocomplete="off" maxlength="9">
+                    </div></div>
+                    <label class="feed-check"><input type="checkbox" id="feedRestricted"><span data-feed="restricted"></span></label>
+                    <div class="sub-grid">
+                    <div class="sub-field">
+                      <label class="field-label" for="feedFood" data-feed="food"></label>
+                      <input class="text-input" id="feedFood" type="text" inputmode="decimal" autocomplete="off" maxlength="9">
+                      <select class="text-input" id="feedFoodUnit" aria-label="kcal"><option value="kg">kcal/kg</option><option value="100g">kcal/100g</option></select>
+                    </div>
+                    <div class="sub-field">
+                      <label class="field-label" for="feedTreats"><span data-feed="treats"></span></label>
+                      <input class="text-input" id="feedTreats" type="text" inputmode="decimal" autocomplete="off" maxlength="9">
+                    </div>
+                    </div>
+                    <div class="feed-result" aria-live="polite">
+                      <span class="field-label" id="feedResultLabel"></span>
+                      <p class="feed-big" id="feedBig">—</p>
+                      <p class="feed-small feed-basis" id="feedBasis"></p>
+                      <p class="feed-reason" id="feedReason" hidden></p>
+                    </div>
+                    <button type="button" class="feed-apply" id="feedApply" disabled></button>
+                    <p class="feed-small" data-feed="disclaimer"></p>
+                  </div>
+                </details>
               </div>
 
               <div class="sub-grid">
@@ -340,6 +393,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="./breeds.js" defer></script>
+  <script src="./nutrition.js" defer></script>
+  <script src="./feed-ui.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>

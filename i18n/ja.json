@@ -140,5 +140,67 @@
     "treatB": "小分け 200g",
     "wetA": "24缶ケース",
     "wetB": "6缶"
+  },
+  "feed": {
+    "title": "給餌量の計算",
+    "breed": "品種",
+    "search": "品種を検索",
+    "noMatch": "該当する品種なし",
+    "weight": "現在の体重",
+    "refTitle": "推奨体重（品種の参考値）",
+    "range": "標準 {range}",
+    "under": "参考 {w}未満",
+    "upTo": "参考 {w}以下",
+    "now": "現在 {w}",
+    "within": "標準範囲内",
+    "outside": "標準範囲外",
+    "noRange": "参考範囲なし",
+    "source": "出典 {org}",
+    "statusLabel": "状態",
+    "target": "獣医師が確認した目標体重",
+    "restricted": "妊娠・授乳中、病気、低体重、投薬中",
+    "food": "フードのカロリー",
+    "treats": "おやつ kcal/日",
+    "perDay": "1日の給餌量の目安",
+    "perDayEnergy": "1日の必要カロリー",
+    "basisCurrent": "現在の体重 {w} 基準",
+    "basisTarget": "目標体重 {w} 基準",
+    "treatsZero": "おやつ 0kcalとして計算",
+    "treatsMinus": "おやつ {n}kcalを差し引き",
+    "apply": "この値を使う",
+    "applyValue": "この値を使う · {g}g",
+    "badge": "自動計算",
+    "summaryManual": "手入力 {g}",
+    "summaryAuto": "自動計算 {g}",
+    "disclaimer": "この計算機は参考用です。正確な給餌量は獣医師やメーカーにご確認ください。",
+    "sex": {
+      "male": "オス",
+      "female": "メス",
+      "unknown": "性別不明"
+    },
+    "status": {
+      "neutered": "避妊・去勢済み",
+      "intact": "未避妊・未去勢",
+      "inactive": "低活動",
+      "growth": "成長期",
+      "loss": "減量"
+    },
+    "age": {
+      "under4": "4か月未満",
+      "from4": "4か月以上"
+    },
+    "reason": {
+      "restricted": "給餌量は獣医師にご相談ください",
+      "weight": "0より大きい体重が必要",
+      "status": "状態を選択してください",
+      "age": "月齢を選択してください",
+      "target": "獣医師が確認した目標体重が必要 · 獣医師にご相談ください",
+      "targetHigh": "目標体重は現在の体重より小さい値",
+      "treats": "おやつのカロリーは0以上",
+      "treatsOver": "おやつが1日の必要カロリー以上",
+      "noFood": "g計算にはフードのカロリーが必要",
+      "food": "フードのカロリーは0より大きい値",
+      "growth": "成長期は参考値のみ · 獣医師にご確認ください"
+    }
   }
 }

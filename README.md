@@ -46,14 +46,17 @@
 | --- | --- |
 | `index.html` | 정적 페이지 (Step 1 입력 / Step 2 결과, 접이식 세부 설정·자세히 보기, 모달, 토스트) |
 | `styles.css` | Farmer's Dog 톤. 모바일 390×844 한 화면, 640px 이상 중앙 앱 프레임(1280×800) |
+| `breeds.js` | 품종 참고 체중 데이터(원문 lb · AKC/TICA/CFA, KO/EN/JA 품종명) |
+| `nutrition.js` | 순수 계산: RER/MER(AAHA 2021), 급여량, 품종 범위 비교 |
+| `feed-ui.js` | 급여량 계산 패널 화면 |
 | `app.js` | 파싱·검증·계산·2스텝 전환·렌더, i18n, 단위/통화, URL 상태 동기화, `localStorage`, 클립보드, 서비스 워커 등록, `window.PetCalc` API |
 | `i18n/ko.json` · `en.json` · `ja.json` | 언어별 UI·법적 고지·기본 이름 사전 (3개 언어 동일 구조) |
 | `fonts/` | `PretendardVariable.woff2`, `DMSans-400/500/600/700-latin.woff2` |
 | `manifest.json` | PWA 매니페스트 (`start_url: "./"`, `scope: "./"`, `display: standalone`, 테마 `#2E4A2E`, 배경 `#FAF6EC`) |
 | `icon-192.png` · `icon-512.png` · `icon-maskable-192.png` · `icon-maskable-512.png` · `apple-touch-icon.png` | 앱 아이콘 |
-| `sw.js` | 서비스 워커 — `pet-food-calc-v3-patch` 캐시에 앱 셸·i18n·폰트·아이콘 사전 캐시, 페이지 이동은 네트워크 우선 |
+| `sw.js` | 서비스 워커 — `pet-food-calc-v4-breed` 캐시에 앱 셸·i18n·폰트·아이콘 사전 캐시, 페이지 이동은 네트워크 우선 |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 무시됨) |
-| `tests/verify.py` | 자동 검증 16개 (Playwright, Python) |
+| `tests/verify.py` | 자동 검증 28개 그룹 (Playwright, Python) |
 | `tests/last-run.json` | 마지막 테스트 실행 리포트 (테스트가 생성) |
 | `README.md` | 이 문서 |
 
@@ -66,7 +69,7 @@ python3 -m http.server 8000   # work/pet-food-calc 폴더에서
 
 `app.js`가 `fetch('./i18n/<lang>.json')`로 사전을 불러오므로 `file://`이 아니라 **HTTP 서버**로 열어야 합니다.
 
-### 테스트 (16개)
+### 테스트 (28개 그룹)
 
 ```bash
 python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
@@ -90,13 +93,22 @@ python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
 | ⑦ | 프리셋 | 강아지/고양이 칩(45/60일), 건사료·간식·습식 캔 4종, 하루 200g 프리셋 → A 역전(₩78 차) |
 | ⑧ | 공유/복원 | 커스텀 조건 → 링크 복사→클립보드→새 컨텍스트 복원(Step 1), 잘못된 파라미터 → 기본값, EN+imperial URL 복원 |
 | ⑨ | 문구·법적 고지 | 내부/AI 티 문구 없음, 면책 2줄·모달 3탭, EN/JA 번역, 외부 요청 0, i18n 키 무결성 |
-| ⑩ | PWA·배포 준비 | SW 등록·캐시 `pet-food-calc-v3-patch` 사전 캐시(폰트 포함), manifest, 아이콘 5종, `_headers`, README |
+| ⑩ | PWA·배포 준비 | SW 등록·캐시 `pet-food-calc-v4-breed` 사전 캐시(폰트 포함), manifest, 아이콘 5종, `_headers`, README |
 | ⑪ | 레이아웃 | 모바일 390×844·데스크톱 1280×800의 Step 1·Step 2 가로/세로 넘침 0, `₩` 글리프 정상, 스크린샷 4장 |
 | ⑫ | 경계값 | 동률, 0원 제품, 카드별 계산 불가, 거대 수치, 초대량 급여 → A 승, 개봉일 변경, `?today=2027-02-28` |
 | ⑬ | 2스텝 전환 | 확인 → Step 2 → `← 다시 입력` → Step 1(값 유지), Enter 제출, 접이식 열기/닫기, `localStorage` 입력값 복원 |
 | ⑭ | 언어별 가격 프리셋·통화 | EN `$64 / $23`·JA `￥9,800 / ￥3,500` 프리셋, KO↔EN 정확 복원, 직접 입력값은 참고 환율(1 USD=1,380 KRW, 1 JPY=9.3 KRW)로 환산, `$89,000` 버그 회귀 |
 | ⑮ | 펼친 콘텐츠 가림 회귀 | 모바일 390·440·데스크톱 1280에서 `세부 설정`·`자세히 보기` 펼침 시 하단 바·푸터에 가리지 않고 끝까지 스크롤됨 |
 | ⑯ | 모바일 UX 패치 | 뒤로가기(2 / 2→1 / 2)·앞으로가기, 터치 타깃 44px(반려동물 칩·프리셋·하단 링크 등), 상단 빈 공간 축소, 한국어 날짜 yyyy-mm-dd 표시 |
+
+## 급여량 계산 (세부 설정)
+
+- RER = 70 × 체중(kg)^0.75 kcal/일, MER = RER × 생활단계 계수 범위([AAHA 2021](https://www.aaha.org/resources/2021-aaha-nutrition-and-weight-management-guidelines/) Box 1).
+- g/일 = (MER − 간식 kcal) ÷ 사료 kcal/kg × 1000. 적용 버튼은 범위의 중간값을 넣습니다.
+- 감량은 수의사 확인 목표 체중을 직접 입력해야 계산합니다(개 1.0 · 고양이 0.8 × RER).
+- 성장기는 추정만 표시하고 적용을 잠급니다. 임신·수유, 질환, 저체중, 약 복용은 수치를 표시하지 않습니다.
+- 품종 체중은 건강 판정이나 감량 목표가 아닌 참고 범위입니다.
+- 품종·체중·상태 등은 브라우저 저장소에만 저장하며 공유 링크에는 넣지 않습니다.
 
 ## 계산 공식
 
@@ -135,7 +147,7 @@ python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
 
 - `manifest.json`: `name: 사료·간식 계산기`, `start_url: "./"`, `scope: "./"`, `display: standalone`, `theme_color: #2E4A2E`, `background_color: #FAF6EC`.
 - 아이콘: `icon-192.png` · `icon-512.png`(any), `icon-maskable-192.png` · `icon-maskable-512.png`(maskable), `apple-touch-icon.png`(180×180).
-- `sw.js`: 설치 시 앱 셸·`i18n/*.json`·`fonts/*.woff2`·`manifest.json`·아이콘을 `pet-food-calc-v3-patch` 캐시에 사전 저장. 페이지 이동은 네트워크 우선(오프라인 시 캐시된 `index.html`), 정적 파일은 캐시 우선. 앱 셸을 바꾸면 `CACHE_NAME`을 올려 주세요.
+- `sw.js`: 설치 시 앱 셸·`i18n/*.json`·`fonts/*.woff2`·`manifest.json`·아이콘을 `pet-food-calc-v4-breed` 캐시에 사전 저장. 페이지 이동은 네트워크 우선(오프라인 시 캐시된 `index.html`), 정적 파일은 캐시 우선. 앱 셸을 바꾸면 `CACHE_NAME`을 올려 주세요.
 
 ## Cloudflare Pages 무료 배포 — 3줄 가이드
 

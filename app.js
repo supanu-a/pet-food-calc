@@ -595,6 +595,11 @@
     renderVerdict(res);
     renderChips();
     autosizeTrow();
+    if (window.FeedUI) {
+      window.FeedUI.render({
+        lang: state.lang, locale: LOCALE[state.lang], unitSystem: state.unitSystem, pet: state.pet, daily: state.daily,
+      });
+    }
     if (!els.stepResult.hidden) fitBig();
     syncUrl();
     if (!opts || opts.persist !== false) persistInputs();
@@ -659,6 +664,7 @@
           price: Number.isFinite(state.b.price) ? state.b.price : null,
           unit: state.b.unit,
         },
+        feed: window.FeedUI ? window.FeedUI.serialize() : undefined,
       }));
     } catch (e) { /* 저장소 차단 시 무시 */ }
   }
@@ -670,6 +676,7 @@
     let d;
     try { d = JSON.parse(raw); } catch (e) { return false; }
     if (!d || typeof d !== 'object') return false;
+    if (window.FeedUI) window.FeedUI.restore(d.feed);
     if (d.unitSystem === 'metric' || d.unitSystem === 'imperial') state.unitSystem = d.unitSystem;
     if (d.pet === 'dog' || d.pet === 'cat') state.pet = d.pet;
     if (Number.isFinite(d.daily) && d.daily > 0) state.daily = d.daily;
@@ -847,6 +854,7 @@
   function applyPreset(key) {
     const p = PRESETS[key];
     if (!p) return;
+    if (window.FeedUI) window.FeedUI.release();
     state.preset = key;
     state.pet = p.pet;
     state.keep = p.keep;
@@ -1019,6 +1027,7 @@
     });
     document.querySelectorAll('#dailyPresets button').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (window.FeedUI) window.FeedUI.release();
         state.daily = Number(btn.dataset.daily);
         state.preset = null;
         els.daily.value = numToInput(state.daily);
@@ -1062,6 +1071,7 @@
     });
 
     els.daily.addEventListener('input', () => {
+      if (window.FeedUI) window.FeedUI.release();
       state.daily = parseNumber(els.daily.value);
       state.preset = null;
       autosizeOne(els.daily);
@@ -1177,6 +1187,19 @@
     state.b = { name: getT('names.dogDryB'), grams: 3000, price: presetPrice(PRESETS.dogDry.b, lang), unit: 'kg' };
     state.preset = 'dogDry';
 
+    if (window.FeedUI) {
+      window.FeedUI.init({
+        t: getT,
+        parseNumber,
+        onChange: () => render(),
+        applyDaily: (grams) => {
+          state.daily = grams;
+          state.preset = null;
+          els.daily.value = numToInput(grams);
+          render();
+        },
+      });
+    }
     restoreInputs();
     applyQueryState(qs);
     wireEvents();

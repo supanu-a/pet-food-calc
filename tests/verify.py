@@ -29,6 +29,7 @@ from __future__ import annotations
 import functools
 import http.server
 import json
+import math
 import os
 import re
 import socketserver
@@ -53,7 +54,7 @@ KST = timezone(timedelta(hours=9))
 LB = 453.59237
 OZ = 28.349523125
 PER_LB_FACTOR = LB / 100.0
-CACHE_NAME = 'pet-food-calc-v3-patch'
+CACHE_NAME = 'pet-food-calc-v4-breed'
 SHOT_NAMES = [
     'farmersdog-mobile-step1.png',
     'farmersdog-mobile-step2.png',
@@ -1375,7 +1376,7 @@ def t10(browser, c, shots):
         c.check('SW 등록 수 1 이상', (reg.get('count') or 0) >= 1, reg.get('count'))
         c.check('앱 셸 캐시 존재 ' + CACHE_NAME, CACHE_NAME in (reg.get('caches') or []), reg.get('caches'))
         cached = reg.get('cachedUrls') or []
-        for must in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
+        for must in ['/index.html', '/styles.css', '/app.js', '/breeds.js', '/nutrition.js', '/feed-ui.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
                      '/icon-192.png', '/manifest.json', '/fonts/PretendardVariable.woff2', '/fonts/DMSans-700-latin.woff2']:
             c.check(f'SW 사전 캐시에 {must}', must in cached, must[:60])
         c.check('SW 컨트롤러 활성', page.evaluate("""async () => {
@@ -2302,6 +2303,372 @@ def t16_mobile_ux_patch(browser, c, shots):
 
 
 # ---------------------------------------------------------------------------
+# ⑰~㉘ 급여량 계산 (품종 참고 범위 · AAHA 2021 RER/MER)
+# ---------------------------------------------------------------------------
+def open_feed(browser, pet='dog', **kw):
+    h = open_page(browser, **kw)
+    page = h['page']
+    open_settings(page)
+    if pet == 'cat':
+        page.click('#petChips .chip[data-pet="cat"]')
+    page.click('#feedPanel > summary')
+    return h
+
+
+def feed(page, weight=None, status=None, food=None, treats=None):
+    if weight is not None:
+        page.fill('#feedWeight', weight)
+    if status is not None:
+        page.click(f'#feedStatus button[data-value="{status}"]')
+    if food is not None:
+        page.fill('#feedFood', food)
+    if treats is not None:
+        page.fill('#feedTreats', treats)
+
+
+def locked(c, page, label, reason_part=None):
+    c.eq(f'{label}: 적용 비활성', page.locator('#feedApply').is_disabled(), True)
+    c.eq(f'{label}: 이유 표시', page.locator('#feedReason').is_visible(), True)
+    if reason_part:
+        c.contains(f'{label}: 이유 문구', txt(page, '#feedReason'), reason_part)
+    no_bad_numbers(c, page, label)
+
+
+def done(c, h):
+    c.eq('페이지 예외 0', h['page_errors'], [])
+    c.eq('콘솔 오류 0', h['console_errors'], [])
+    h['ctx'].close()
+
+
+def estimate_js(page, **kw):
+    base = {'pet': 'cat', 'status': 'neutered', 'age': None, 'weightKg': 4, 'targetKg': None,
+            'food': 4000, 'foodUnit': 'kg', 'treats': None, 'restricted': False}
+    base.update(kw)
+    return page.evaluate('(i) => window.Nutrition.estimate(i)', base)
+
+
+def n01(browser, c, shots):
+    h = open_feed(browser, 'cat')
+    page = h['page']
+    try:
+        c.check('RER(4kg) ≈ 198', abs(page.evaluate('window.Nutrition.rer(4)') - 197.99) < 0.01, '')
+        feed(page, '4', 'neutered', '4000')
+        c.eq('g 범위 59–69g', txt(page, '#feedBig'), '59–69g')
+        c.contains('MER 238–277kcal', txt(page, '#feedBasis'), '238–277kcal')
+        c.contains('RER·계수 근거', txt(page, '#feedBasis'), 'RER 198kcal × 1.2–1.4')
+        c.contains('기준 체중 명시', txt(page, '#feedBasis'), '현재 체중 4.0kg 기준')
+        c.contains('간식 0 가정', txt(page, '#feedBasis'), '간식 0kcal 가정')
+        page.click('#feedApply')
+        c.eq('적용값 64g', st(page)['daily'], 64)
+        c.eq('입력칸 반영', page.input_value('#daily'), '64')
+        c.eq('패널 접힘', page.evaluate("document.getElementById('feedPanel').open"), False)
+        c.eq('배지', txt(page, '#autoBadge'), '자동 계산됨')
+        c.eq('요약', txt(page, '#feedSummary'), '자동 계산 64g')
+    finally:
+        done(c, h)
+
+
+def n02(browser, c, shots):
+    h = open_feed(browser, 'cat')
+    page = h['page']
+    try:
+        page.select_option('#feedFoodUnit', '100g')
+        feed(page, '4', 'neutered', '400')
+        c.eq('400kcal/100g 도 59–69g', txt(page, '#feedBig'), '59–69g')
+    finally:
+        done(c, h)
+
+
+def n03(browser, c, shots):
+    h = open_feed(browser, 'cat')
+    page = h['page']
+    try:
+        feed(page, '4', 'neutered', '4000')
+        for bad in ['0', '-3', '', '   ', 'abc', '.']:
+            feed(page, bad)
+            locked(c, page, f'체중 "{bad}"', '체중')
+            c.eq(f'체중 "{bad}": 결과 없음', txt(page, '#feedBig'), '—')
+        c.eq('급여량 그대로', st(page)['daily'], 150)
+        for w in [None, float('nan'), -1, 0, float('inf')]:
+            c.eq(f'계산 모듈 체중 {w} 거절', estimate_js(page, weightKg=w)['reason'], 'weight')
+        page.click('.unit-system .seg-btn[data-system="imperial"]')
+        feed(page, '8.81849')
+        c.eq('lb 입력 = 4kg', txt(page, '#feedBig'), '59–69g')
+        c.contains('lb 단위 표시', txt(page, '#feedBasis'), '8.8lb')
+    finally:
+        done(c, h)
+
+
+def n04(browser, c, shots):
+    h = open_feed(browser, 'cat')
+    page = h['page']
+    try:
+        feed(page, '4', 'neutered', '0')
+        locked(c, page, '열량 0', '사료 열량')
+        c.eq('g 미표시(kcal 만)', txt(page, '#feedBig'), '238–277kcal')
+        feed(page, food='-100')
+        locked(c, page, '열량 음수', '사료 열량')
+        feed(page, food='')
+        locked(c, page, '열량 빈칸', '사료 열량')
+        c.eq('빈칸: g 미표시', txt(page, '#feedBig'), '238–277kcal')
+        c.eq('기존 수동 급여량 유지', st(page)['daily'], 150)
+    finally:
+        done(c, h)
+
+
+def n05(browser, c, shots):
+    h = open_feed(browser)
+    page = h['page']
+    try:
+        data = page.evaluate('window.Breeds')
+        c.eq('강아지 18종', len(data['dog']), 18)
+        c.eq('고양이 수치 13종', len([b for b in data['cat'] if b['male'] or b['all']]), 13)
+        for b in data['cat']:
+            if b['id'] in ('maine-coon', 'persian', 'russian-blue', 'korean-shorthair'):
+                c.eq(f"{b['id']} 수치 없음", [b['male'], b['female'], b['all']], [None, None, None])
+        c.eq('믹스·기타 4종', [b['id'] for b in data['others']], ['small', 'medium', 'large', 'unknown'])
+        c.check('모든 품종 3개 언어 이름', all(b['name'].get(k) for b in data['dog'] + data['cat'] + data['others'] for k in ('ko', 'en', 'ja')), '')
+        for bid in ['small', 'medium', 'large', 'unknown']:
+            page.select_option('#feedBreed', bid)
+            feed(page, '10', 'neutered', '3500')
+            c.eq(f'{bid}: 비교 바 숨김', page.locator('#feedBar').is_hidden(), True)
+            c.eq(f'{bid}: 판정 없음', page.evaluate("document.getElementById('feedCompareStatus').textContent"), '')
+            c.eq(f'{bid}: 계산 정상', page.locator('#feedApply').is_enabled(), True)
+        page.fill('#feedSearch', 'golden')
+        ids = page.locator('#feedBreed option').evaluate_all('els => els.map(e => e.value)')
+        c.eq('검색: 골든 + 믹스 4(선택 중인 항목 유지)', ids, ['golden-retriever', 'small', 'medium', 'large', 'unknown'])
+        page.fill('#feedSearch', '말티')
+        c.check('한글 검색', page.locator('#feedBreed option[value="maltese"]').count() == 1, '')
+        page.fill('#feedSearch', 'zzzz')
+        c.eq('결과 없음 안내', page.locator('#feedNoMatch').is_visible(), True)
+        page.fill('#feedSearch', '')
+        page.click('#petChips .chip[data-pet="cat"]')
+        c.eq('종류 전환: 고양이 품종', page.locator('#feedBreed option[value="ragdoll"]').count(), 1)
+        c.eq('종류 전환: 강아지 품종 없음', page.locator('#feedBreed option[value="pug"]').count(), 0)
+    finally:
+        done(c, h)
+
+
+def n06(browser, c, shots):
+    h = open_feed(browser)
+    page = h['page']
+    try:
+        page.select_option('#feedBreed', 'golden-retriever')
+        feed(page, '31', 'neutered', '3500')
+        seen = {}
+        for sex in ['male', 'female', 'unknown']:
+            page.click(f'#feedSex button[data-value="{sex}"]')
+            seen[sex] = (txt(page, '#feedCompareText'), txt(page, '#feedBig'))
+        c.contains('수컷 29.5–34.0kg', seen['male'][0], '29.5–34.0kg')
+        c.contains('암컷 24.9–29.5kg', seen['female'][0], '24.9–29.5kg')
+        c.contains('모름 = 바깥 끝값', seen['unknown'][0], '24.9–34.0kg')
+        c.eq('성별은 급여량에 영향 없음', len({v[1] for v in seen.values()}), 1)
+        page.click('#feedSex button[data-value="female"]')
+        c.contains('초과 차이 텍스트', txt(page, '#feedCompareText'), '지금 31.0kg, +1.5kg')
+        c.eq('범위 밖 표기', txt(page, '#feedCompareStatus'), '품종 참고 범위 밖')
+        c.eq('비교 바 표시', page.locator('#feedBar').is_visible(), True)
+        c.not_contains('단정 표현 없음', txt(page, '#feedCompare'), '관리 필요')
+    finally:
+        done(c, h)
+
+
+def n07(browser, c, shots):
+    h = open_feed(browser)
+    page = h['page']
+    try:
+        r = page.evaluate("""() => {
+            const N = window.Nutrition, find = (id) => window.Breeds.dog.find((b) => b.id === id);
+            const g = N.reference(find('golden-retriever'), 'male');
+            const under = { minKg: 1, maxKg: 3, full: true, upperExclusive: true };
+            return [N.compare(g, g.minKg).status, N.compare(g, g.maxKg).status,
+                    N.compare(g, g.minKg - 0.001).status, N.compare(g, g.maxKg + 0.001).status,
+                    N.compare(under, 3).status, N.compare(under, 2.999).status,
+                    N.compare(N.reference(find('maltese'), 'unknown'), 2)];
+        }""")
+        c.eq('경계 포함 · 미만 제외', r, ['within', 'within', 'below', 'above', 'above', 'within', None])
+        for bid, text in [('maltese', '참고 3.2kg 미만'), ('french-bulldog', '참고 12.7kg 미만'), ('chihuahua', '참고 2.7kg 이하')]:
+            page.select_option('#feedBreed', bid)
+            feed(page, '2')
+            c.contains(f'{bid}: 상한 문구', txt(page, '#feedCompareText'), text)
+            c.eq(f'{bid}: 부분 범위 바 숨김', page.locator('#feedBar').is_hidden(), True)
+            c.eq(f'{bid}: 판정 없음', page.evaluate("document.getElementById('feedCompareStatus').textContent"), '')
+    finally:
+        done(c, h)
+
+
+def n08(browser, c, shots):
+    h = open_feed(browser)
+    page = h['page']
+    try:
+        page.select_option('#feedBreed', 'great-dane')
+        for w in ['0.1', '500', '999999999']:
+            feed(page, w, 'neutered', '3500')
+            no_bad_numbers(c, page, f'{w}kg')
+            r = estimate_js(page, pet='dog', weightKg=float(w), food=3500)
+            c.check(f'{w}kg 양수 유한', r['reason'] is None and all(math.isfinite(g) and g > 0 for g in r['grams']), r)
+            for bad in ['비만', '과체중', '저체중 위험', '진단']:
+                c.not_contains(f'{w}kg 진단 표현 "{bad}" 없음', txt(page, '#feedCompare'), bad)
+            sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+            c.check(f'{w}kg 가로 넘침 없음', sw[0] <= sw[1], sw)
+    finally:
+        done(c, h)
+
+
+def n09(browser, c, shots):
+    h = open_feed(browser)
+    page = h['page']
+    try:
+        feed(page, '5', 'growth', '3500')
+        locked(c, page, '성장기 월령 미선택', '월령')
+        for age, factor in [('under4', '3.0'), ('from4', '2.0')]:
+            page.click(f'#feedAge button[data-value="{age}"]')
+            c.contains(f'{age} 계수 {factor}', txt(page, '#feedBasis'), f'× {factor} =')
+            locked(c, page, f'성장기 {age} 잠금', '성장기')
+        c.eq('고양이 성장 2.5', page.evaluate("window.Nutrition.factorRange('cat', 'growth')"), [2.5, 2.5])
+        table = page.evaluate('window.Nutrition.FACTORS')
+        c.eq('AAHA 개 계수', [table['dog'][k] for k in ['neutered', 'intact', 'inactive', 'loss']], [[1.4, 1.6], [1.6, 1.8], [1, 1.2], [1, 1]])
+        c.eq('AAHA 고양이 계수', [table['cat'][k] for k in ['neutered', 'intact', 'inactive', 'loss']], [[1.2, 1.4], [1.4, 1.6], [1, 1], [0.8, 0.8]])
+        feed(page, status='loss')
+        locked(c, page, '감량 잠금', '목표 체중')
+    finally:
+        done(c, h)
+
+
+def n10(browser, c, shots):
+    h = open_feed(browser)
+    page = h['page']
+    try:
+        feed(page, '5', 'neutered', '3500')
+        c.eq('제한 전 적용 가능', page.locator('#feedApply').is_enabled(), True)
+        page.check('#feedRestricted')
+        locked(c, page, '임신·질환 등', '수의사')
+        c.eq('제한 시 수치 숨김', [txt(page, '#feedBig'), page.evaluate("document.getElementById('feedBasis').textContent")], ['—', ''])
+        page.uncheck('#feedRestricted')
+        c.eq('해제 후 가능', page.locator('#feedApply').is_enabled(), True)
+    finally:
+        done(c, h)
+
+
+def n11(browser, c, shots):
+    h = open_feed(browser)
+    page = h['page']
+    try:
+        page.select_option('#feedBreed', 'golden-retriever')
+        feed(page, '40', 'loss', '3500')
+        c.eq('목표 체중 자동 대입 없음', page.input_value('#feedTarget'), '')
+        locked(c, page, '목표 미확인', '수의사 확인 목표 체중')
+        for bad in ['0', '-5', '40', '50']:
+            page.fill('#feedTarget', bad)
+            locked(c, page, f'목표 {bad}')
+        page.fill('#feedTarget', '32')
+        rer = 70 * 32 ** 0.75
+        c.eq('개 감량 1.0 × RER(목표)', txt(page, '#feedBig'), f'{round(rer / 3500 * 1000)}g')
+        c.contains('목표 체중 기준 명시', txt(page, '#feedBasis'), '목표 체중 32.0kg 기준')
+        c.eq('확인값 입력 후 적용 가능', page.locator('#feedApply').is_enabled(), True)
+        r = estimate_js(page, status='loss', weightKg=6, targetKg=4.5)
+        c.check('고양이 감량 0.8', abs(r['mer'][0] - 0.8 * 70 * 4.5 ** 0.75) < 1e-6, r['mer'])
+    finally:
+        done(c, h)
+
+
+def n12(browser, c, shots):
+    h = open_feed(browser, 'cat', viewport={'width': 390, 'height': 844}, dsf=2)
+    page = h['page']
+    try:
+        feed(page, '4', 'neutered', '4000', '238')
+        locked(c, page, '간식 ≥ MER', '간식 열량이 하루 필요 열량 이상')
+        feed(page, treats='-1')
+        locked(c, page, '간식 음수', '간식')
+        feed(page, treats='20')
+        c.contains('간식 차감 표시', txt(page, '#feedBasis'), '간식 20kcal 제외')
+        c.eq('간식 차감 g', txt(page, '#feedBig'), '54–64g')
+
+        # 터치 타깃 · 가로 넘침 · 하단 바 겹침
+        small = page.evaluate("""() => [...document.querySelectorAll('#feedPanel summary, #feedPanel button, #feedPanel select, #feedPanel input:not([type=checkbox]), #feedPanel .feed-check')]
+            .filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5).map((e) => e.id || e.textContent)""")
+        c.eq('터치 타깃 44px', small, [])
+        widths = page.evaluate("[document.getElementById('feedApply').offsetWidth, document.querySelector('#feedPanel .feed-body').clientWidth]")
+        c.check('적용 버튼 풀폭', widths[0] >= widths[1] - 24, widths)
+        sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.check('가로 넘침 없음', sw[0] <= sw[1], sw)
+        c.eq('적용 버튼이 가려지지 않음', page.evaluate("""() => {
+            const b = document.getElementById('feedApply'); b.scrollIntoView({ block: 'center' });
+            const r = b.getBoundingClientRect();
+            return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b;
+        }"""), True)
+        shot(page, 'feed-mobile-open.png', shots, full_page=True)
+
+        # Enter 키가 결과 화면으로 넘기지 않음
+        page.press('#feedWeight', 'Enter')
+        c.eq('Enter: 1/2 유지', page.locator('#stepResult').is_hidden(), True)
+
+        # 적용 → 저장/복원 → 직접 수정 시 배지 해제
+        page.click('#feedApply')
+        c.eq('적용', st(page)['daily'], 59)
+        page.reload()
+        wait_ready(page)
+        c.eq('새로고침: 배지 유지', page.locator('#autoBadge').is_visible(), True)
+        c.eq('새로고침: 입력 복원', [page.input_value(s) for s in ['#feedWeight', '#feedFood', '#feedTreats']], ['4', '4000', '20'])
+        page.fill('#daily', '70')
+        c.eq('직접 수정: 배지 해제', page.locator('#autoBadge').is_hidden(), True)
+        open_settings(page)
+        c.eq('직접 입력 요약', txt(page, '#feedSummary'), '직접 입력 70g')
+        page.fill('#daily', '59')
+        c.eq('같은 값 재입력해도 배지 없음', page.locator('#autoBadge').is_hidden(), True)
+        page.click('#feedPanel > summary')
+        page.click('#feedApply')
+        open_settings(page)
+        page.click('#feedPanel > summary')
+        page.check('#feedRestricted')
+        c.eq('조건 변경: 배지 해제', page.locator('#autoBadge').is_hidden(), True)
+        page.uncheck('#feedRestricted')
+
+        # 3개 언어
+        for lang, within, apply_text, breed in [('en', 'Within Standard Range', 'Use 59 g', 'Ragdoll'),
+                                                ('ja', '標準範囲内', 'この値を使う · 59g', 'ラグドール'),
+                                                ('ko', '품종 참고 범위 내', '이 값으로 적용 · 59g', '랙돌')]:
+            page.click(f'.lang-btn[data-lang="{lang}"]')
+            page.wait_for_function(f'document.documentElement.lang === "{lang}"')
+            page.select_option('#feedBreed', 'ragdoll')
+            page.click('#feedSex button[data-value="female"]')
+            feed(page, '5')
+            feed(page, '4')
+            feed(page, '5')
+            c.eq(f'{lang}: 범위 내', txt(page, '#feedCompareStatus'), within)
+            feed(page, '4')
+            c.eq(f'{lang}: 적용 버튼', txt(page, '#feedApply'), apply_text)
+            c.eq(f'{lang}: 품종명', page.locator('#feedBreed option:checked').inner_text(), breed)
+            panel = txt(page, '#feedPanel')
+            for bad in ['feed.', 'v4', 'json', '{', 'undefined', 'NaN']:
+                c.not_contains(f'{lang}: "{bad}" 없음', panel, bad)
+    finally:
+        done(c, h)
+
+    # 이전 버전 공유 링크 · 이전 버전 저장값(새 필드 없음)
+    old = 'lang=ko&u=metric&pet=dog&feed=210&keep=45&open=' + TODAY + '&an=A&ag=12000&ap=89000&au=kg&bn=B&bg=3000&bp=32000&bu=kg'
+    h = open_page(browser, query=old)
+    page = h['page']
+    try:
+        c.eq('v3 링크 급여량 복원', st(page)['daily'], 210)
+        c.eq('v3 링크: 배지 없음', page.locator('#autoBadge').is_hidden(), True)
+        show_result(page)
+        c.check('v3 링크: 결과 계산', comp(page)['verdict']['kind'] in ('a', 'b'), comp(page)['verdict'])
+        page.evaluate("localStorage.setItem('pfc.inputs', JSON.stringify({pet:'cat', daily:80}))")
+        page.goto(BASE + '/?today=' + TODAY)
+        wait_ready(page)
+        c.eq('v3 저장값 복원', [st(page)['pet'], st(page)['daily']], ['cat', 80])
+        page.evaluate("localStorage.setItem('pfc.inputs', JSON.stringify({feed:{profiles:{dog:{breed:'x',weight:'a',status:'y'}},applied:{pet:'z'}}}))")
+        page.reload()
+        wait_ready(page)
+        open_settings(page)
+        page.click('#feedPanel > summary')
+        c.eq('손상된 저장값 무시', [page.input_value('#feedBreed'), page.input_value('#feedWeight')], ['unknown', ''])
+        no_bad_numbers(c, page, '손상 저장값')
+    finally:
+        done(c, h)
+
+
+# ---------------------------------------------------------------------------
 def main():
     global BASE
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -2330,6 +2697,18 @@ def main():
         ('⑭ 언어별 기본 가격 프리셋·통화 정합(영어 전환 시 $89,000 버그 회귀)', t14_language_price_presets),
         ('⑮ 펄친 콘텐츠가 하단 바·푸터에 가리지 않음(모바일 390·440·데스크톱 1280)', t15_fold_not_covered),
         ('⑯ 모바일 UX 패치(뒤로가기 2/2→1/2·터치 44px·상단 빈 공간·날짜 표시)', t16_mobile_ux_patch),
+        ('⑰ 4kg 중성화 성묘 RER 198 · MER 238–277 · 59–69g · 적용', n01),
+        ('⑱ kcal/100g 입력 동일 결과', n02),
+        ('⑲ 체중 0·음수·공백·NaN 거절 · lb 연동', n03),
+        ('⑳ 0 kcal 밀도 거절 · 미입력 시 g 미표시', n04),
+        ('㉑ 믹스·기타 범위 숨김 · 계산 정상 · 품종 데이터/검색', n05),
+        ('㉒ 성별 전환은 범위만 변경', n06),
+        ('㉓ 경계 동일값 포함(미만 예외) · 부분 범위', n07),
+        ('㉔ 초소형·초대형 양수 유한 · 진단 표현 없음', n08),
+        ('㉕ 성장 월령 경계 · 감량 잠금 · AAHA 계수', n09),
+        ('㉖ 임신·질환 등 제한', n10),
+        ('㉗ 목표 체중 미확인 감량 잠금', n11),
+        ('㉘ 간식 ≥ MER 금지 · 수동 급여량 · URL/저장 복원 · 다국어', n12),
     ]
     try:
         with sync_playwright() as p:
