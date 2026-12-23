@@ -54,7 +54,7 @@ KST = timezone(timedelta(hours=9))
 LB = 453.59237
 OZ = 28.349523125
 PER_LB_FACTOR = LB / 100.0
-CACHE_NAME = 'pet-food-calc-v4-1'
+CACHE_NAME = 'pet-food-calc-v4-2'
 SHOT_NAMES = [
     'farmersdog-mobile-step1.png',
     'farmersdog-mobile-step2.png',
@@ -2866,8 +2866,8 @@ def v41_sex_labels(browser, c, shots):
         c.check('다른 개 품종: 암수 전체', text().startswith('암수 전체 참고 범위 6.4–8.2kg'), text())
         c.eq('다른 개 품종: 병기 없음', split_hidden(), True)
         page.select_option('#feedBreed', 'poodle-standard')
-        for lang, split, both in [('en', 'Male 27.2–31.8kg · Female 18.1–22.7kg', 'Full male & female reference range '),
-                                  ('ja', 'オス 27.2–31.8kg・メス 18.1–22.7kg', 'オス・メス全体の参考範囲 ')]:
+        for lang, split, both in [('en', 'Male 27.2–31.8kg · Female 18.1–22.7kg', 'Reference range for both sexes '),
+                                  ('ja', 'オス 27.2–31.8kg・メス 18.1–22.7kg', '雌雄共通の参考範囲 ')]:
             page.click(f'.lang-btn[data-lang="{lang}"]')
             page.wait_for_function(f'document.documentElement.lang === "{lang}"')
             page.select_option('#feedBreed', 'poodle-standard')

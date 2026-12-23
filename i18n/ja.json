@@ -209,9 +209,9 @@
     "rangeNote": "品種の参考範囲は、健康体重や減量目標ではありません。",
     "kcalDay": "1日約{kcal}kcal",
     "foodGrams": "フード約{g}g",
-    "rangeBoth": "オス・メス全体の参考範囲 {range}",
-    "underBoth": "オス・メス全体の参考範囲 {w}未満",
-    "upToBoth": "オス・メス全体の参考範囲 {w}以下",
+    "rangeBoth": "雌雄共通の参考範囲 {range}",
+    "underBoth": "雌雄共通の参考範囲 {w}未満",
+    "upToBoth": "雌雄共通の参考範囲 {w}以下",
     "splitSex": "オス {male}・メス {female}"
   }
 }

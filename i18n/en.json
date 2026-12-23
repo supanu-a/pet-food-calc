@@ -209,9 +209,9 @@
     "rangeNote": "A breed reference range is not a healthy weight or a weight-loss target.",
     "kcalDay": "About {kcal} kcal a day",
     "foodGrams": "about {g} g of food",
-    "rangeBoth": "Full male & female reference range {range}",
-    "underBoth": "Full male & female reference range: under {w}",
-    "upToBoth": "Full male & female reference range: up to {w}",
+    "rangeBoth": "Reference range for both sexes {range}",
+    "underBoth": "Reference range for both sexes: under {w}",
+    "upToBoth": "Reference range for both sexes: up to {w}",
     "splitSex": "Male {male} · Female {female}"
   }
 }
