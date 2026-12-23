@@ -60,6 +60,7 @@ SHOT_NAMES = [
     'farmersdog-mobile-step2.png',
     'farmersdog-desktop-step1.png',
     'farmersdog-desktop-step2.png',
+    'v53-input-390.png',
 ]
 
 
@@ -3354,6 +3355,183 @@ def v52_canonical_hub(browser, c, shots):
 
 
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# ㊹~㊻ 2026-12-24 점검 보강: 건강 전환 · 복수 질환 잠금 · 390px 입력
+# (순수 로직 조합 전수 검사는 tests/health-logic-test.js 가 맡는다)
+# ---------------------------------------------------------------------------
+def _care_text(key, lang='ko'):
+    node = json.loads((SITE_DIR / 'i18n' / f'{lang}.json').read_text(encoding='utf-8'))['care']
+    for k in key.split('.'):
+        node = node[k]
+    return node
+
+
+def _reopen(page):
+    page.evaluate("document.getElementById('moreSettings').open = true; document.getElementById('feedPanel').open = true")
+
+
+def _text(page, sel):
+    return page.evaluate('(s) => (document.querySelector(s) || {}).textContent || ""', sel).strip()
+
+
+def v53_health_switch(browser, c, shots):
+    h = open_feed(browser, viewport={'width': 390, 'height': 844})
+    page = h['page']
+    body = lambda: _text(page, '#careBody')
+    collect = lambda pet, health, stage: page.evaluate('([p, hh, s]) => window.HealthGuides.collect(p, hh, s)', [pet, health, stage])
+    try:
+        feed(page, '10', 'neutered', '3500')
+        free = txt(page, '#feedBig')
+        c.check('해당 없음: 수치 표시', free != '—' and 'kcal' in free, free)
+        prev = 'none'
+        for nxt in ['kidney', 'cardiac', 'diabetes', 'urinary', 'digestive', 'allergy', 'joint', 'weight', 'multiple', 'unknown', 'kidney', 'none']:
+            pick(page, 'feedHealth', nxt)
+            label = f'{prev}→{nxt}'
+            c.eq(f'{label}: 칩 1개만 선택', pressed(page, 'feedHealth'), [nxt])
+            guide = collect('dog', nxt, 'adult')
+            text = body()
+            for key in guide['checkKeys'] + guide['cautionKeys'] + guide['vetQuestionKeys']:
+                c.contains(f'{label}: {key} 표시', text, _care_text(key))
+            if prev not in ('none', nxt):
+                old = collect('dog', prev, 'adult')
+                for key in old['checkKeys'] + old['cautionKeys']:
+                    if key not in guide['checkKeys'] + guide['cautionKeys']:
+                        c.not_contains(f'{label}: 이전 {key} 사라짐', text, _care_text(key))
+            links = page.evaluate("[...document.querySelectorAll('#careBody .care-sources a')].map((a) => [a.textContent, a.getAttribute('href'), a.rel])")
+            want = page.evaluate('(ids) => ids.map((id) => [window.HealthGuides.SOURCES[id].title, window.HealthGuides.SOURCES[id].url, "noopener noreferrer"])', guide['sourceIds'])
+            c.eq(f'{label}: 출처 링크', links, want)
+            c.eq(f'{label}: 단계 고지', page.locator('#careStageNote').is_visible(), nxt != 'none')
+            if nxt == 'none':
+                c.eq('해당 없음 복귀: 같은 수치', txt(page, '#feedBig'), free)
+                c.eq('해당 없음 복귀: 적용 가능', page.locator('#feedApply').is_enabled(), True)
+                c.eq('해당 없음 복귀: 잠금 문구 숨김', page.locator('#feedReason').is_hidden(), True)
+            else:
+                c.eq(f'{label}: 값 숨김', txt(page, '#feedBig'), '—')
+                c.eq(f'{label}: 잠금 문구', txt(page, '#feedReason'), HEALTH_LOCK_KO)
+                c.eq(f'{label}: 적용 비활성', page.locator('#feedApply').is_disabled(), True)
+            prev = nxt
+        # 종 전환: 당뇨 가이드는 종마다 다르고, 프로필은 종별로 따로 기억된다
+        pick(page, 'feedHealth', 'diabetes')
+        c.contains('개 당뇨 가이드', body(), _care_text('item.diabetesDog.check1'))
+        page.click('#petChips .chip[data-pet="cat"]')
+        _reopen(page)
+        c.eq('고양이 프로필은 해당 없음', pressed(page, 'feedHealth'), ['none'])
+        pick(page, 'feedHealth', 'diabetes')
+        c.contains('고양이 당뇨 가이드', body(), _care_text('item.diabetesCat.check1'))
+        c.not_contains('고양이에 개 당뇨 문구 없음', body(), _care_text('item.diabetesDog.check1'))
+        page.click('#petChips .chip[data-pet="dog"]')
+        _reopen(page)
+        c.eq('개로 돌아오면 당뇨 유지', pressed(page, 'feedHealth'), ['diabetes'])
+        c.eq('개로 돌아와도 잠금', txt(page, '#feedBig'), '—')
+        # 생애주기만 바꿔도 질환 잠금은 풀리지 않는다
+        for stage in STAGE_VALUES:
+            pick(page, 'feedStage', stage)
+            c.eq(f'당뇨 + {stage}: 잠금 유지', [txt(page, '#feedBig'), txt(page, '#feedReason')], ['—', HEALTH_LOCK_KO])
+        sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.check('가로 넘침 없음', sw[0] <= sw[1], sw)
+    finally:
+        done(c, h)
+
+
+def v53_multiple_lock(browser, c, shots):
+    h = open_feed(browser, 'cat', viewport={'width': 390, 'height': 844})
+    page = h['page']
+    try:
+        feed(page, '4', 'neutered', '4000')
+        c.eq('잠금 전 수치', txt(page, '#feedBig'), HEAD_KO)
+        pick(page, 'feedHealth', 'multiple')
+        for stage in STAGE_VALUES:
+            pick(page, 'feedStage', stage)
+            for status in ['neutered', 'intact', 'inactive', 'growth', 'loss']:
+                pick(page, 'feedStatus', status)
+                for restricted in (False, True):
+                    page.set_checked('#feedRestricted', restricted)
+                    label = f'복수 질환/{stage}/{status}/{"제한" if restricted else "제한 없음"}'
+                    c.eq(f'{label}: 값 숨김·문구·적용 비활성',
+                         [txt(page, '#feedBig'), txt(page, '#feedReason'), page.locator('#feedApply').is_disabled()],
+                         ['—', HEALTH_LOCK_KO, True])
+        page.set_checked('#feedRestricted', False)
+        pick(page, 'feedStage', 'adult')
+        pick(page, 'feedStatus', 'neutered')
+        for label, w, food, treats in [('극단 큰 값', '999', '1', '5000'), ('작은 값', '0.1', '99999', '0'), ('빈칸', '', '', '')]:
+            feed(page, w, None, food, treats)
+            c.eq(f'{label}: 잠금 유지', [txt(page, '#feedBig'), txt(page, '#feedReason')], ['—', HEALTH_LOCK_KO])
+            no_bad_numbers(c, page, label)
+        c.eq('복수 안내 표시', [page.locator('#careMultiple').is_visible(), txt(page, '#careMultiple')], [True, _care_text('multipleNote')])
+        c.eq('응급 경고 표시', page.locator('#careUrgent').is_visible(), True)
+        c.eq('단계 고지 표시', page.locator('#careStageNote').is_visible(), True)
+        c.eq('자동 배지 없음', page.locator('#autoBadge').is_hidden(), True)
+        text = _text(page, '#careBody')
+        c.contains('복수 질환 주의 문구', text, _care_text('item.multiple.caution1'))
+        for single in ['kidney', 'cardiac', 'urinary', 'digestive', 'allergy', 'joint', 'weight']:
+            c.not_contains(f'단일 질환({single}) 문구 섞이지 않음', text, _care_text(f'item.{single}.check1'))
+        for lang in ['en', 'ja', 'ko']:
+            page.click(f'.lang-btn[data-lang="{lang}"]')
+            page.wait_for_function(f'document.documentElement.lang === "{lang}"')
+            _reopen(page)
+            want = json.loads((SITE_DIR / 'i18n' / f'{lang}.json').read_text(encoding='utf-8'))['feed']['reason']['health']
+            c.eq(f'{lang}: 잠금 문구', [txt(page, '#feedBig'), txt(page, '#feedReason')], ['—', want])
+        page.reload()
+        wait_ready(page)
+        _reopen(page)
+        c.eq('새로고침 뒤 복수 질환 유지', pressed(page, 'feedHealth'), ['multiple'])
+        c.eq('새로고침 뒤 잠금 유지', [txt(page, '#feedBig'), page.locator('#feedApply').is_disabled()], ['—', True])
+        pick(page, 'feedHealth', 'none')
+        feed(page, '4', None, '4000', '')
+        c.eq('해당 없음으로 풀면 계산', txt(page, '#feedBig'), HEAD_KO)
+    finally:
+        done(c, h)
+
+
+def v53_input_390(browser, c, shots):
+    h = open_feed(browser, 'cat', viewport={'width': 390, 'height': 844}, dsf=3)
+    page = h['page']
+    info_js = """(s) => { const n = document.querySelector(s); const r = n.getBoundingClientRect(); const cs = getComputedStyle(n);
+        return { mode: n.inputMode, fs: parseFloat(cs.fontSize), h: r.height, l: r.left, r: r.right, max: n.maxLength }; }"""
+    covered_js = """(s) => { const n = document.querySelector(s); n.scrollIntoView({ block: 'center' }); const r = n.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit === n || n.contains(hit); }"""
+    try:
+        pick(page, 'feedStatus', 'loss')  # 목표 체중 칸까지 보이게
+        for sel in ['#feedWeight', '#feedTarget', '#feedFood', '#feedTreats', '#feedSearch', '#feedFoodUnit']:
+            info = page.evaluate(info_js, sel)
+            if sel not in ('#feedSearch', '#feedFoodUnit'):
+                c.eq(f'{sel}: 숫자 키패드(decimal)', info['mode'], 'decimal')
+                c.eq(f'{sel}: 최대 9자', info['max'], 9)
+            c.check(f'{sel}: 글자 16px 이상(iOS 자동 확대 방지)', info['fs'] >= 16, info)
+            c.check(f'{sel}: 높이 44px 이상', info['h'] >= 43.5, info)
+            c.check(f'{sel}: 390px 화면 안', info['l'] >= 0 and info['r'] <= 390.5, info)
+            c.eq(f'{sel}: 하단 바·푸터에 가리지 않음', page.evaluate(covered_js, sel), True)
+        daily = page.evaluate(info_js, '#daily')
+        c.eq('#daily: 숫자 키패드', daily['mode'], 'decimal')
+        c.check('#daily: 글자 16px 이상', daily['fs'] >= 16, daily)
+        pick(page, 'feedStatus', 'neutered')
+        # 실제 키 입력(fill 이 아닌 type)으로도 같은 결과
+        page.fill('#feedWeight', '')
+        page.type('#feedWeight', '4')
+        page.fill('#feedFood', '')
+        page.type('#feedFood', '4,000')
+        c.eq('키 입력 4kg · 4,000kcal/kg', txt(page, '#feedBig'), HEAD_KO)
+        page.fill('#feedWeight', '')
+        page.type('#feedWeight', '12345678901')
+        c.eq('11자 입력은 9자로 잘림', page.input_value('#feedWeight'), '123456789')
+        no_bad_numbers(c, page, '긴 숫자')
+        for bad in ['abc', '-3', '0', '.', ' ']:
+            page.fill('#feedWeight', bad)
+            locked(c, page, f'390 체중 "{bad}"', '체중')
+        page.fill('#feedWeight', '4')
+        page.fill('#feedTreats', '99999')
+        c.eq('간식 초과 안내', [txt(page, '#feedReason'), page.locator('#feedApply').is_disabled()], ['간식이 하루 권장량을 넘어요. 간식량을 줄여 다시 입력하세요', True])
+        c.not_contains('간식 초과: g 수치 없음', txt(page, '#feedBig'), '사료 약')
+        page.fill('#feedTreats', '')
+        c.eq('간식 지우면 복귀', txt(page, '#feedBig'), HEAD_KO)
+        sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.check('입력 후 가로 넘침 없음', sw[0] <= sw[1], sw)
+        page.locator('#feedWeight').scroll_into_view_if_needed()
+        shot(page, 'v53-input-390.png', shots)
+    finally:
+        done(c, h)
+
+
 def main():
     global BASE
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -3409,6 +3587,9 @@ def main():
         ('㊶ 응급 경고 범위', v51_urgent),
         ('㊷ 생애주기·DM 안내 · IRIS 링크', v51_notes),
         ('㊸ 대표 주소 canonical·sitemap·robots · 허브 링크', v52_canonical_hub),
+        ('㊹ 건강 전환 · 가이드/출처 교체 · 종별 프로필', v53_health_switch),
+        ('㊺ 복수 질환 잠금 · 모든 생애주기·상태·제한 조합', v53_multiple_lock),
+        ('㊻ 390px 입력칸 · 키패드·16px·44px·가림·잘못된 값', v53_input_390),
     ]
     try:
         with sync_playwright() as p:

@@ -60,8 +60,10 @@
 | `sw.js` | 서비스 워커 — `pet-food-calc-v5-2` 캐시에 앱 셸·i18n·폰트·아이콘 사전 캐시, 페이지 이동은 네트워크 우선 |
 | `robots.txt` · `sitemap.xml` | 검색 로봇 안내, 대표 주소 1건 |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 무시됨) |
-| `tests/verify.py` | 자동 검증 43개 그룹 (Playwright, Python) |
+| `tests/verify.py` | 자동 검증 46개 그룹 (Playwright, Python) |
+| `tests/health-logic-test.js` | 건강 잠금·전환·가이드 출처 순수 로직 테스트 (Node, 의존성 없음) |
 | `tests/last-run.json` | 마지막 테스트 실행 리포트 (테스트가 생성) |
+| `docs/audit-2026-12-24.md` | 건강·영양·시니어 문구 IRIS/AAFCO/WSAVA 출처 매칭표와 보완 제안 |
 | `README.md` | 이 문서 |
 
 ## 로컬 실행
@@ -73,7 +75,12 @@ python3 -m http.server 8000   # work/pet-food-calc 폴더에서
 
 `app.js`가 `fetch('./i18n/<lang>.json')`로 사전을 불러오므로 `file://`이 아니라 **HTTP 서버**로 열어야 합니다.
 
-### 테스트 (43개 그룹)
+### 테스트 (46개 그룹 + 로직 테스트)
+
+```bash
+node tests/health-logic-test.js   # 브라우저 없이: 건강 잠금 4,800조합·전환·가이드 키/출처
+```
+
 
 ```bash
 python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
