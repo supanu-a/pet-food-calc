@@ -79,6 +79,9 @@
     const bar = $('feedBar');
     box.hidden = false;
     bar.hidden = true;
+    const split = $('feedSplit');
+    split.hidden = true;
+    split.textContent = '';
     if (!ref) {
       $('feedCompareText').textContent = t('noRange');
       $('feedCompareStatus').textContent = '';
@@ -91,10 +94,7 @@
     // 암수 자료를 합친 범위인지(구분 없는 all 자료는 해당 없음)
     const merged = p.sex === 'unknown' && !breed.all;
     let text;
-    if (merged && SPLIT_SEX.includes(breed.id)) {
-      const of = (sex) => rangeText(window.Nutrition.reference(breed, sex));
-      text = t('splitSex', { male: of('male'), female: of('female') });
-    } else if (ref.full) {
+    if (ref.full) {
       text = t(merged ? 'rangeBoth' : 'range', { range: rangeText(ref) });
     } else {
       const key = ref.upperExclusive ? 'under' : 'upTo';
@@ -107,6 +107,11 @@
       }
     }
     $('feedCompareText').textContent = text;
+    if (merged && SPLIT_SEX.includes(breed.id)) {
+      const of = (sex) => rangeText(window.Nutrition.reference(breed, sex));
+      split.textContent = t('splitSex', { male: of('male'), female: of('female') });
+      split.hidden = false;
+    }
     $('feedCompareStatus').textContent = result ? t(result.status === 'within' ? 'within' : 'outside') : '';
     $('feedSource').textContent = t('source', { org: breed.org });
     if (result) {

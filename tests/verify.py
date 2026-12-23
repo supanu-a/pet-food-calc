@@ -2839,31 +2839,40 @@ def v41_sex_labels(browser, c, shots):
     h = open_feed(browser, viewport={'width': 390, 'height': 844})
     page = h['page']
     text = lambda: txt(page, '#feedCompareText')
+    split_line = lambda: txt(page, '#feedSplit')
+    split_hidden = lambda: page.locator('#feedSplit').is_hidden()
     try:
         feed(page, '24')
-        for bid, ko, lb in [('poodle-standard', '수 27.2–31.8kg · 암 18.1–22.7kg', '수 60.0–70.0lb · 암 40.0–50.0lb'),
-                            ('cardigan-welsh-corgi', '수 13.6–17.2kg · 암 11.3–15.4kg', '수 30.0–38.0lb · 암 25.0–34.0lb')]:
+        for bid, ko, lb, both, both_lb in [
+                ('poodle-standard', '수 27.2–31.8kg · 암 18.1–22.7kg', '수 60.0–70.0lb · 암 40.0–50.0lb', '18.1–31.8kg', '40.0–70.0lb'),
+                ('cardigan-welsh-corgi', '수 13.6–17.2kg · 암 11.3–15.4kg', '수 30.0–38.0lb · 암 25.0–34.0lb', '11.3–17.2kg', '25.0–38.0lb')]:
             page.select_option('#feedBreed', bid)
-            c.check(f'{bid}: 수·암 병기', text().startswith(ko), text())
+            c.check(f'{bid}: 합산 범위 라벨', text().startswith(f'암수 전체 참고 범위 {both} · 지금 24.0kg'), text())
+            c.eq(f'{bid}: 수·암 병기', split_line(), ko)
+            c.check(f'{bid}: 병기는 아래 줄', page.evaluate("document.getElementById('feedSplit').getBoundingClientRect().top >= document.getElementById('feedCompareText').getBoundingClientRect().bottom - 1"), '')
             c.eq(f'{bid}: 비교 바 유지', page.locator('#feedBar').is_visible(), True)
             page.click('.unit-system .seg-btn[data-system="imperial"]')
-            c.check(f'{bid}: lb 변환', text().startswith(lb), text())
+            c.check(f'{bid}: 합산 lb 변환', text().startswith(f'암수 전체 참고 범위 {both_lb}'), text())
+            c.eq(f'{bid}: 병기 lb 변환', split_line(), lb)
             page.click('.unit-system .seg-btn[data-system="metric"]')
             for sex in ['male', 'female']:
                 page.click(f'#feedSex button[data-value="{sex}"]')
                 c.check(f'{bid}: {sex} 는 성별 라벨', text().startswith('품종 참고 범위 '), text())
+                c.eq(f'{bid}: {sex} 병기 숨김', split_hidden(), True)
             page.click('#feedSex button[data-value="unknown"]')
         sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
         c.check('가로 넘침 없음', sw[0] <= sw[1], sw)
         page.select_option('#feedBreed', 'pug')
         c.check('다른 개 품종: 암수 전체', text().startswith('암수 전체 참고 범위 6.4–8.2kg'), text())
+        c.eq('다른 개 품종: 병기 없음', split_hidden(), True)
         page.select_option('#feedBreed', 'poodle-standard')
         for lang, split, both in [('en', 'Male 27.2–31.8kg · Female 18.1–22.7kg', 'Full male & female reference range '),
                                   ('ja', 'オス 27.2–31.8kg・メス 18.1–22.7kg', 'オス・メス全体の参考範囲 ')]:
             page.click(f'.lang-btn[data-lang="{lang}"]')
             page.wait_for_function(f'document.documentElement.lang === "{lang}"')
             page.select_option('#feedBreed', 'poodle-standard')
-            c.check(f'{lang}: 병기', text().startswith(split), text())
+            c.check(f'{lang}: 합산 라벨', text().startswith(both), text())
+            c.eq(f'{lang}: 병기', split_line(), split)
             page.select_option('#feedBreed', 'golden-retriever')
             c.check(f'{lang}: 암수 전체', text().startswith(both), text())
         page.click('.lang-btn[data-lang="ko"]')
