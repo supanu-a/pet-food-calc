@@ -149,7 +149,7 @@ summary:focus-visible {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 18px 20px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 16px 20px 0;
   display: flex;
   flex-direction: column;
   background: var(--frame);
@@ -201,7 +201,7 @@ summary:focus-visible {
 }
 
 .app-main {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -219,7 +219,7 @@ summary:focus-visible {
 }
 
 .step {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -230,17 +230,20 @@ summary:focus-visible {
 }
 
 .step-body {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 12px;
+  padding-top: 6px;
+  padding-bottom: 10px;
 }
 
 .step-foot {
   flex: none;
-  padding-top: 10px;
+  padding-top: 6px;
+  padding-bottom: 8px;
 }
 
 /* ===== 1 / 2 · 입력 카드 ===== */
@@ -380,7 +383,7 @@ input.tval-input:focus-visible {
   align-items: center;
   gap: 1px;
   padding: 2px;
-  border-radius: 7px;
+  border-radius: 9px;
   background: var(--line-soft);
   flex: none;
 }
@@ -388,12 +391,12 @@ input.tval-input:focus-visible {
 .unit-toggle .seg-btn {
   border: 0;
   background: transparent;
-  padding: 2px 5px;
-  border-radius: 5px;
+  padding: 8px 7px;
+  border-radius: 7px;
   font-family: 'DM Sans', 'Pretendard Variable', sans-serif;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.1;
   color: var(--moss-soft);
   cursor: pointer;
 }
@@ -440,10 +443,12 @@ details.fold > summary {
   list-style: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 8px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: #7a8e71;
@@ -524,13 +529,15 @@ details.fold[open] > summary {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 11px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--frame);
   color: #3e4e36;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.15;
   cursor: pointer;
@@ -569,7 +576,7 @@ details.fold[open] > summary {
 .mini-presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
 }
 
 .mini-presets button {
@@ -577,10 +584,12 @@ details.fold[open] > summary {
   background: transparent;
   color: var(--moss);
   font-family: 'DM Sans', 'Pretendard Variable', sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 8px;
+  min-height: 44px;
+  min-width: 46px;
+  padding: 0 10px;
+  border-radius: 10px;
   cursor: pointer;
   line-height: 1.2;
 }
@@ -596,13 +605,13 @@ details.fold[open] > summary {
 .sub-field input[type='text'],
 .sub-field input[type='date'] {
   width: 100%;
-  height: 36px;
-  padding: 0 10px;
+  height: 44px;
+  padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--frame);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   outline: none;
   min-width: 0;
@@ -612,8 +621,8 @@ details.fold[open] > summary {
   display: block;
   -webkit-appearance: none;
   appearance: none;
-  padding: 0 6px;
-  font-size: 11.5px;
+  padding: 0 8px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -626,29 +635,48 @@ details.fold[open] > summary {
 
 .date-wrap {
   position: relative;
+  min-height: 44px;
 }
 
 .date-ph {
+  display: none;
   position: absolute;
-  top: 1px;
-  bottom: 1px;
-  left: 1px;
-  right: 30px;
-  display: flex;
+  inset: 0;
   align-items: center;
-  padding-left: 9px;
-  border-radius: 9px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--frame);
-  color: #8c9a84;
-  font-size: 11.5px;
+  color: var(--ink);
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
-.date-wrap.has-value .date-ph,
-.date-wrap:focus-within .date-ph {
-  display: none;
+/* 한국어·일본어: 날짜를 yyyy-mm-dd 로 통일해 보여 주고, 그 위에 네이티브 피커 입력을 투명하게 덮는다 */
+.date-wrap.iso .date-ph {
+  display: flex;
+}
+
+.date-wrap.iso input[type='date'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.date-wrap.iso:focus-within .date-ph {
+  border-color: var(--kale);
+  box-shadow: 0 0 0 3px rgba(46, 74, 46, 0.14);
+}
+
+.date-wrap .date-ph[data-empty='true'] {
+  color: #8c9a84;
 }
 
 .keep-note {
@@ -698,7 +726,7 @@ details.fold[open] > summary {
 
 /* ===== 2 / 2 · 결과 ===== */
 .step-body-result {
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0;
 }
 
@@ -999,13 +1027,13 @@ details.fold[open] > summary {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 13px;
+  height: 44px;
+  padding: 0 16px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--frame);
   color: #3e4e36;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -1050,12 +1078,13 @@ details.fold[open] > summary {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 44px;
   border: 0;
   background: transparent;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: 999px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--kale);
   cursor: pointer;
@@ -1078,15 +1107,15 @@ details.fold[open] > summary {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding-top: 8px;
+  gap: 4px;
+  padding: 4px 0 calc(14px + env(safe-area-inset-bottom, 0px));
 }
 
 .footer-tools {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .seg {
@@ -1094,7 +1123,7 @@ details.fold[open] > summary {
   align-items: center;
   gap: 1px;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--line-soft);
 }
 
@@ -1102,11 +1131,12 @@ details.fold[open] > summary {
   border: 0;
   background: transparent;
   color: var(--moss-soft);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1;
-  padding: 4px 7px;
-  border-radius: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.15s, color 0.15s;
@@ -1129,12 +1159,14 @@ details.fold[open] > summary {
   background: transparent;
   color: #7a8e71;
   font-family: 'DM Sans', 'Pretendard Variable', sans-serif;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1;
-  padding: 4px 6px;
-  border-radius: 6px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
@@ -1149,14 +1181,18 @@ details.fold[open] > summary {
   align-items: center;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 2px 6px;
+  gap: 0 2px;
 }
 
 .link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   background: none;
-  padding: 3px 2px;
-  font-size: 10.5px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 11.5px;
   font-weight: 600;
   color: #7a8e71;
   text-decoration: underline;
@@ -1222,13 +1258,13 @@ details.fold[open] > summary {
 }
 
 .modal-close {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   flex: none;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: transparent;
   color: var(--moss-soft);
   cursor: pointer;
@@ -1251,9 +1287,10 @@ details.fold[open] > summary {
   border: 0;
   background: none;
   margin-bottom: -1px;
-  padding: 9px 10px;
+  min-height: 44px;
+  padding: 0 12px;
   border-bottom: 2px solid transparent;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--moss-soft);
   cursor: pointer;
@@ -1322,10 +1359,11 @@ details.fold[open] > summary {
     height: min(760px, calc(100vh - 40px));
     min-height: 600px;
     margin: 0 auto;
-    padding: 26px 28px 20px;
+    padding: 26px 28px 0;
     border-radius: 36px;
     box-shadow: 0 26px 60px rgba(46, 74, 46, 0.2);
     overflow-y: auto;
+    scroll-padding-bottom: 16px;
   }
 
   .app-head {
@@ -1355,8 +1393,18 @@ details.fold[open] > summary {
     font-size: 58px;
   }
 
+  .step-body {
+    justify-content: center;
+    padding-top: 0;
+  }
+
   .step-body-result {
+    justify-content: center;
     padding-bottom: 12px;
+  }
+
+  .site-footer {
+    padding-bottom: 20px;
   }
 }
 

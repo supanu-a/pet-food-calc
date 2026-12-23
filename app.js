@@ -24,25 +24,44 @@
   const PRESETS = {
     dogDry: {
       pet: 'dog', keep: 45, daily: 150,
-      a: { nameKey: 'dogDryA', grams: 12000, price: 89000 },
-      b: { nameKey: 'dogDryB', grams: 3000, price: 32000 },
+      a: { nameKey: 'dogDryA', grams: 12000, price: { ko: 89000, en: 64, ja: 9800 } },
+      b: { nameKey: 'dogDryB', grams: 3000, price: { ko: 32000, en: 23, ja: 3500 } },
     },
     catDry: {
       pet: 'cat', keep: 60, daily: 70,
-      a: { nameKey: 'catDryA', grams: 10000, price: 79000 },
-      b: { nameKey: 'catDryB', grams: 2000, price: 22000 },
+      a: { nameKey: 'catDryA', grams: 10000, price: { ko: 79000, en: 43, ja: 8700 } },
+      b: { nameKey: 'catDryB', grams: 2000, price: { ko: 22000, en: 12, ja: 2400 } },
     },
     treat: {
       pet: 'dog', keep: 30, daily: 20,
-      a: { nameKey: 'treatA', grams: 1000, price: 29000 },
-      b: { nameKey: 'treatB', grams: 200, price: 8900 },
+      a: { nameKey: 'treatA', grams: 1000, price: { ko: 29000, en: 16, ja: 3200 } },
+      b: { nameKey: 'treatB', grams: 200, price: { ko: 8900, en: 5, ja: 980 } },
     },
     wetCan: {
       pet: 'cat', keep: 3, daily: 170,
-      a: { nameKey: 'wetA', grams: 2040, price: 54000 },
-      b: { nameKey: 'wetB', grams: 510, price: 16500 },
+      a: { nameKey: 'wetA', grams: 2040, price: { ko: 54000, en: 30, ja: 5900 } },
+      b: { nameKey: 'wetB', grams: 510, price: { ko: 16500, en: 9, ja: 1800 } },
     },
   };
+
+  // 언어 전환 시 직접 입력한 가격을 환산할 때 쓰는 참고 환율 (1 USD = 1,380 KRW, 1 JPY = 9.3 KRW)
+  const KRW_PER = { KRW: 1, USD: 1380, JPY: 9.3 };
+  const PRICE_ROUND = { KRW: 100, JPY: 10 };
+
+  function presetPrice(card, lang) {
+    const p = card && card.price;
+    if (p && Number.isFinite(p[lang])) return p[lang];
+    return p && p.ko;
+  }
+
+  function convertCurrency(value, fromCur, toCur) {
+    if (!Number.isFinite(value)) return value;
+    if (fromCur === toCur) return value;
+    const raw = (value * KRW_PER[fromCur]) / KRW_PER[toCur];
+    const step = PRICE_ROUND[toCur];
+    if (step) return Math.max(0, Math.round(raw / step) * step);
+    return Math.max(0, Math.round(raw * 100) / 100);
+  }
 
   /* ---------- 상태 ---------- */
   const dictCache = {};
@@ -349,9 +368,18 @@
   }
 
   function syncDatePlaceholders() {
+    const iso = state.lang !== 'en';
     [els.open, els.expiry].forEach((input) => {
       const wrap = input && input.closest('.date-wrap');
-      if (wrap) wrap.classList.toggle('has-value', !!input.value);
+      if (!wrap) return;
+      const hasValue = !!input.value;
+      wrap.classList.toggle('has-value', hasValue);
+      wrap.classList.toggle('iso', iso);
+      const ph = wrap.querySelector('.date-ph');
+      if (ph) {
+        ph.textContent = hasValue ? input.value : 'YYYY-MM-DD';
+        ph.dataset.empty = hasValue ? 'false' : 'true';
+      }
     });
   }
 
@@ -588,8 +616,10 @@
   }
 
   /* ---------- 스텝 전환 ---------- */
-  function setStep(step) {
+  function setStep(step, opts) {
+    const options = opts || {};
     const isResult = step === 'result';
+    const wasResult = !els.stepResult.hidden;
     els.stepInput.hidden = isResult;
     els.stepResult.hidden = !isResult;
     els.stepTag.textContent = isResult ? '2 / 2' : '1 / 2';
@@ -600,6 +630,10 @@
       try { els.stepResult.focus({ preventScroll: true }); } catch (e) { /* noop */ }
     }
     try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
+    if (!options.fromHistory && isResult && !wasResult) {
+      // 모바일 뒤로가기(2 / 2 → 1 / 2 수정 동선)를 위해 결과 화면을 히스토리에 올린다.
+      try { history.pushState({ pfcStep: 'result' }, '', buildShareUrl({ includeToday: true })); } catch (e) { /* noop */ }
+    }
   }
 
   /* ---------- 입력값 localStorage ---------- */
@@ -714,6 +748,7 @@
     } catch (e) {
       return;
     }
+    const oldLang = state.lang;
     if (dict && newDict) {
       for (const key of ['a', 'b']) {
         const nameKey = findNameKey(dict, state[key].name);
@@ -722,6 +757,7 @@
         }
       }
     }
+    if (oldLang !== lang) convertPricesForLanguage(oldLang, lang);
     state.lang = lang;
     dict = newDict;
     if (options.persist !== false) persistLang(lang);
@@ -729,6 +765,24 @@
     renderLegal();
     syncInputs();
     render({ persist: false });
+  }
+
+  // 언어를 바꾸면 통화도 함께 바뀐다 (ko=KRW · en=USD · ja=JPY).
+  // 프리셋 기본 가격이면 새 언어의 프리셋 가격으로, 직접 입력한 가격이면 참고 환율로 환산한다.
+  function convertPricesForLanguage(oldLang, newLang) {
+    const oldCur = CURRENCY[oldLang];
+    const newCur = CURRENCY[newLang];
+    if (!oldCur || !newCur || oldCur === newCur) return;
+    for (const key of Object.keys(PRESETS)) {
+      const p = PRESETS[key];
+      if (state.a.price === presetPrice(p.a, oldLang) && state.b.price === presetPrice(p.b, oldLang)) {
+        state.a.price = presetPrice(p.a, newLang);
+        state.b.price = presetPrice(p.b, newLang);
+        return;
+      }
+    }
+    state.a.price = convertCurrency(state.a.price, oldCur, newCur);
+    state.b.price = convertCurrency(state.b.price, oldCur, newCur);
   }
 
   function persistLang(lang) {
@@ -783,8 +837,8 @@
       const same = state.pet === p.pet
         && state.keep === p.keep
         && state.daily === p.daily
-        && state.a.grams === p.a.grams && state.a.price === p.a.price
-        && state.b.grams === p.b.grams && state.b.price === p.b.price;
+        && state.a.grams === p.a.grams && state.a.price === presetPrice(p.a, state.lang)
+        && state.b.grams === p.b.grams && state.b.price === presetPrice(p.b, state.lang);
       if (same) return key;
     }
     return null;
@@ -799,11 +853,11 @@
     state.daily = p.daily;
     state.a.name = getT('names.' + p.a.nameKey);
     state.a.grams = p.a.grams;
-    state.a.price = p.a.price;
+    state.a.price = presetPrice(p.a, state.lang);
     state.a.unit = bestUnit(p.a.grams, state.unitSystem);
     state.b.name = getT('names.' + p.b.nameKey);
     state.b.grams = p.b.grams;
-    state.b.price = p.b.price;
+    state.b.price = presetPrice(p.b, state.lang);
     state.b.unit = bestUnit(p.b.grams, state.unitSystem);
     syncInputs();
     render();
@@ -859,7 +913,7 @@
 
   function syncUrl() {
     try {
-      history.replaceState(null, '', buildShareUrl({ includeToday: true }));
+      history.replaceState(history.state, '', buildShareUrl({ includeToday: true }));
     } catch (e) { /* noop */ }
   }
 
@@ -993,7 +1047,19 @@
       e.preventDefault();
       setStep('result');
     });
-    els.backBtn.addEventListener('click', () => setStep('input'));
+    els.backBtn.addEventListener('click', () => {
+      if (history.state && history.state.pfcStep === 'result') {
+        history.back();
+      } else {
+        setStep('input');
+      }
+    });
+    window.addEventListener('popstate', (e) => {
+      const wantResult = !!(e.state && e.state.pfcStep === 'result');
+      const isResult = !els.stepResult.hidden;
+      if (wantResult === isResult) return;
+      setStep(wantResult ? 'result' : 'input', { fromHistory: true });
+    });
 
     els.daily.addEventListener('input', () => {
       state.daily = parseNumber(els.daily.value);
@@ -1107,8 +1173,8 @@
     state.keep = 45;
     state.open = fixedToday;
     state.expiry = '';
-    state.a = { name: getT('names.dogDryA'), grams: 12000, price: 89000, unit: 'kg' };
-    state.b = { name: getT('names.dogDryB'), grams: 3000, price: 32000, unit: 'kg' };
+    state.a = { name: getT('names.dogDryA'), grams: 12000, price: presetPrice(PRESETS.dogDry.a, lang), unit: 'kg' };
+    state.b = { name: getT('names.dogDryB'), grams: 3000, price: presetPrice(PRESETS.dogDry.b, lang), unit: 'kg' };
     state.preset = 'dogDry';
 
     restoreInputs();
@@ -1119,6 +1185,9 @@
     syncInputs();
     render({ persist: false });
     setStep('input');
+    try {
+      if (history.state && history.state.pfcStep === 'result') history.replaceState(null, '', location.href);
+    } catch (e) { /* noop */ }
     window.PetCalc.ready = true;
     registerSw();
     if (document.fonts && document.fonts.ready) {

@@ -53,7 +53,7 @@ KST = timezone(timedelta(hours=9))
 LB = 453.59237
 OZ = 28.349523125
 PER_LB_FACTOR = LB / 100.0
-CACHE_NAME = 'pet-food-calc-v2-farmersdog'
+CACHE_NAME = 'pet-food-calc-v3-patch'
 SHOT_NAMES = [
     'farmersdog-mobile-step1.png',
     'farmersdog-mobile-step2.png',
@@ -770,20 +770,28 @@ def t6(browser, c, shots):
         c.eq('EN: 이름 A 치환', page.locator('#aName').input_value(), 'Large 12kg')
         c.eq('EN: 이름 B 치환', page.locator('#bName').input_value(), 'Small 3kg')
         c.eq('EN: 통화 접두 ₩→$', txt(page, '#aCur'), '$')
+        # 영어 기본값은 한국 원화 숫자가 아니라 현지 USD 프리셋(대형 $64 / 소형 $23)
+        c.eq('EN: A 가격 입력값 64 (USD 프리셋)', page.locator('#aPrice').input_value(), '64')
+        c.eq('EN: B 가격 입력값 23 (USD 프리셋)', page.locator('#bPrice').input_value(), '23')
+        c.eq('EN: A 가격 상태 64', st(page)['a']['price'], 64)
+        c.eq('EN: B 가격 상태 23', st(page)['b']['price'], 23)
+        en_body = body_text(page)
+        c.not_contains('EN: $89,000 같은 원화 숫자+달러 없음', en_body, '89,000')
+        c.not_contains('EN: $32,000 같은 원화 숫자+달러 없음', en_body, '32,000')
         c.eq('EN: localStorage 기억', page.evaluate('localStorage.getItem("pfc.lang")'), 'en')
 
         show_result(page)
         open_folds(page)
         c.eq('EN: 결과 라벨', txt(page, '#resultLabel'), 'B · per 100g')
-        c.eq('EN: 큰 숫자 $1,066.67', txt(page, '#resultBig'), usd(32000 / 3000 * 100))
-        c.eq('EN: 한 줄 비교', txt(page, '#verdictMain'), '$251.85 cheaper per 100g than A')
+        c.eq('EN: 큰 숫자 $0.77 (23÷3000×100)', txt(page, '#resultBig'), usd(23 / 3000 * 100))
+        c.eq('EN: 한 줄 비교', txt(page, '#verdictMain'), '$0.18 cheaper per 100g than A')
         c.eq('EN: A 배지', txt(page, '#aBadges'), '5.25kg left')
-        c.eq('EN: A 줄', txt(page, '#aLine'), 'Listed $741.67 → true $1,318.52')
-        c.eq('EN: B 줄', txt(page, '#bLine'), 'Finished in time · $1,066.67')
-        c.eq('EN: A 표시 $741.67', txt(page, '#aShowPer'), usd(89000 / 12000 * 100))
-        c.eq('EN: A 실제 $1,318.52', txt(page, '#aTrue'), usd(89000 / 6750 * 100))
-        c.eq('EN: B 실제 $1,066.67', txt(page, '#bTrue'), usd(32000 / 3000 * 100))
-        c.eq('EN: A 하루 식비 $1,977.78', txt(page, '#aDaily'), usd(89000 / 45))
+        c.eq('EN: A 줄', txt(page, '#aLine'), 'Listed $0.53 → true $0.95')
+        c.eq('EN: B 줄', txt(page, '#bLine'), 'Finished in time · $0.77')
+        c.eq('EN: A 표시 $0.53', txt(page, '#aShowPer'), usd(64 / 12000 * 100))
+        c.eq('EN: A 실제 $0.95', txt(page, '#aTrue'), usd(64 / 6750 * 100))
+        c.eq('EN: B 실제 $0.77', txt(page, '#bTrue'), usd(23 / 3000 * 100))
+        c.eq('EN: A 하루 식비 $1.42', txt(page, '#aDaily'), usd(64 / 45))
         c.eq('EN: 복사 버튼', txt(page, '#copyLinkBtn'), 'Copy link')
         c.eq('EN: 면책1', txt(page, '.disclaimers p >> nth=0'), "For reference only. Storage life and feeding amounts should follow the product label and your vet's guidance.")
         c.eq('EN: 면책2', txt(page, '.disclaimers p >> nth=1'), 'Unofficial independent tool · nothing you enter is sent to a server.')
@@ -807,20 +815,24 @@ def t6(browser, c, shots):
         c.eq('JA: H1', txt(page, '#pageTitle'), '大容量は本当に安い？')
         c.eq('JA: 이름 A 치환', page.locator('#aName').input_value(), '大容量 12kg')
         c.eq('JA: 이름 B 치환', page.locator('#bName').input_value(), '小分け 3kg')
+        c.eq('JA: A 가격 9,800 (JPY 프리셋)', page.locator('#aPrice').input_value(), '9,800')
+        c.eq('JA: B 가격 3,500 (JPY 프리셋)', page.locator('#bPrice').input_value(), '3,500')
+        c.eq('JA: A 가격 상태 9800', st(page)['a']['price'], 9800)
+        c.eq('JA: B 가격 상태 3500', st(page)['b']['price'], 3500)
         c.eq('JA: localStorage 기억', page.evaluate('localStorage.getItem("pfc.lang")'), 'ja')
 
         show_result(page)
         open_folds(page)
         c.eq('JA: 결과 라벨', txt(page, '#resultLabel'), 'B・100gあたり')
-        c.eq('JA: 큰 숫자', txt(page, '#resultBig'), jpy(32000 / 3000 * 100))
-        c.eq('JA: 한 줄 비교', txt(page, '#verdictMain'), 'Aより100gあたり￥252安い')
+        c.eq('JA: 큰 숫자', txt(page, '#resultBig'), jpy(3500 / 3000 * 100))
+        c.eq('JA: 한 줄 비교', txt(page, '#verdictMain'), 'Aより100gあたり￥29安い')
         c.eq('JA: A 배지', txt(page, '#aBadges'), '5.25kg残り')
-        c.eq('JA: A 줄', txt(page, '#aLine'), '表示 ￥742 → 実質 ￥1,319')
+        c.eq('JA: A 줄', txt(page, '#aLine'), '表示 ￥82 → 実質 ￥145')
         c.check('JA: 통화 기호 ¥/￥', txt(page, '#aShowPer')[0] in ('¥', '￥') and '₩' not in txt(page, '#aShowPer'), txt(page, '#aShowPer'))
-        c.eq('JA: A 표시 단가', txt(page, '#aShowPer'), jpy(89000 / 12000 * 100))
-        c.eq('JA: A 실제 단가', txt(page, '#aTrue'), jpy(89000 / 6750 * 100))
-        c.eq('JA: B 실제 단가', txt(page, '#bTrue'), jpy(32000 / 3000 * 100))
-        c.eq('JA: B 줄', txt(page, '#bLine'), '期限内に完食 · ￥1,067')
+        c.eq('JA: A 표시 단가', txt(page, '#aShowPer'), jpy(9800 / 12000 * 100))
+        c.eq('JA: A 실제 단가', txt(page, '#aTrue'), jpy(9800 / 6750 * 100))
+        c.eq('JA: B 실제 단가', txt(page, '#bTrue'), jpy(3500 / 3000 * 100))
+        c.eq('JA: B 줄', txt(page, '#bLine'), '期限内に完食 · ￥117')
         ja_text = body_text(page)
         for ko in ['하루 급여량', '대용량 12kg', '소포장 3kg']:
             c.not_contains(f'JA: 한국어 잔존 없음 ({ko})', ja_text, ko)
@@ -1424,7 +1436,7 @@ def t10(browser, c, shots):
                     'Permissions-Policy', 'Strict-Transport-Security', '/index.html', '/sw.js', '/i18n/*', 'application/manifest+json']:
             c.contains(f'_headers: {hdr}', headers, hdr)
         sw = (SITE_DIR / 'sw.js').read_text(encoding='utf-8')
-        c.contains('sw.js: CACHE_NAME v2', sw, CACHE_NAME)
+        c.contains('sw.js: CACHE_NAME', sw, CACHE_NAME)
         c.contains('sw.js: 상대경로 앱 셸', sw, "'./index.html'")
         c.contains('sw.js: 폰트 사전 캐시', sw, "'./fonts/PretendardVariable.woff2'")
         readme = (SITE_DIR / 'README.md').read_text(encoding='utf-8')
@@ -1542,7 +1554,7 @@ def t11(browser, c, shots):
         page.click('#unitImperial')
         page.wait_for_timeout(180)
         no_overflow(page, '모바일 390 EN+imperial Step 2', 844)
-        c.eq('모바일 390 EN+imperial: 큰 숫자 $4,838.32', txt(page, '#resultBig'), usd(32000 / 3000 * 100 * PER_LB_FACTOR))
+        c.eq('모바일 390 EN+imperial: 큰 숫자', txt(page, '#resultBig'), usd(23 / 3000 * 100 * PER_LB_FACTOR))
         c.eq('모바일 390 EN+imperial: 결과 라벨', txt(page, '#resultLabel'), 'B · per lb')
         c.eq('모바일 390: 페이지 예외 0', h['page_errors'], [])
         c.eq('모바일 390: 콘솔 오류 0', h['console_errors'], [])
@@ -1584,7 +1596,7 @@ def t11(browser, c, shots):
         page.wait_for_function('document.documentElement.lang === "en"')
         page.wait_for_timeout(180)
         c.eq('데스크톱 1280 EN: 결과 라벨', txt(page, '#resultLabel'), 'B · per 100g')
-        c.eq('데스크톱 1280 EN: 큰 숫자', txt(page, '#resultBig'), usd(32000 / 3000 * 100))
+        c.eq('데스크톱 1280 EN: 큰 숫자', txt(page, '#resultBig'), usd(23 / 3000 * 100))
         no_overflow(page, '데스크톱 1280 EN Step 2', 800)
         c.eq('데스크톱 1280: 페이지 예외 0', h['page_errors'], [])
         c.eq('데스크톱 1280: 콘솔 오류 0', h['console_errors'], [])
@@ -1878,7 +1890,10 @@ def t13(browser, c, shots):
         page.wait_for_function('document.documentElement.lang === "en"')
         page.wait_for_timeout(150)
         c.eq('결과 화면 언어 전환: 결과 라벨', txt(page, '#resultLabel'), 'B · per 100g')
-        c.eq('결과 화면 언어 전환: 큰 숫자', txt(page, '#resultBig'), usd(24000 / 2500 * 100))
+        # 직접 입력값(61,000 · 24,000 KRW)은 참고 환율(1 USD=1,380 KRW)로 환산: 44.20 · 17.39 USD
+        c.eq('결과 화면 언어 전환: A 가격 환산 44.2', st(page)['a']['price'], 44.2)
+        c.eq('결과 화면 언어 전환: B 가격 환산 17.39', st(page)['b']['price'], 17.39)
+        c.eq('결과 화면 언어 전환: 큰 숫자', txt(page, '#resultBig'), usd(17.39 / 2500 * 100))
         c.eq('결과 화면 언어 전환: Step 2 유지', page.locator('#stepResult').is_visible(), True)
         c.contains('결과 화면 언어 전환: 다시 입력 라벨', txt(page, '#backBtn'), 'Edit inputs')
         c.check('결과 화면 언어 전환: 화살표 유지', '←' in txt(page, '#backBtn'), txt(page, '#backBtn'))
@@ -1889,6 +1904,404 @@ def t13(browser, c, shots):
         h['ctx'].close()
 
 
+# ---------------------------------------------------------------------------
+# ⑭ 언어별 기본 가격 프리셋 · 통화 정합 (영어 전환 시 $89,000 버그 회귀)
+# ---------------------------------------------------------------------------
+def t14_language_price_presets(browser, c, shots):
+    h = open_page(browser, viewport={'width': 390, 'height': 844}, dsf=2)
+    page = h['page']
+    try:
+        # 1) 한국어 기본값은 KRW 89,000 / 32,000
+        s = st(page)
+        c.eq('KO 기본 A 가격 89000', s['a']['price'], 89000)
+        c.eq('KO 기본 B 가격 32000', s['b']['price'], 32000)
+        c.eq('KO 기본 통화 ₩', txt(page, '#aCur'), '₩')
+
+        # 2) EN 전환 → USD 프리셋 64 / 23 (원화 숫자에 $ 만 붙는 버그 회귀)
+        page.click('.lang-btn[data-lang="en"]')
+        page.wait_for_function('document.documentElement.lang === "en"')
+        page.wait_for_timeout(150)
+        s = st(page)
+        c.eq('EN A 가격 64 USD', s['a']['price'], 64)
+        c.eq('EN B 가격 23 USD', s['b']['price'], 23)
+        c.eq('EN A 입력값 64', page.locator('#aPrice').input_value(), '64')
+        c.eq('EN B 입력값 23', page.locator('#bPrice').input_value(), '23')
+        c.eq('EN 통화 기호 $', txt(page, '#aCur'), '$')
+        eb = body_text(page)
+        c.check('EN 화면에 $89,000 없음', '$89,000' not in eb and '89,000' not in eb, eb[:200])
+        c.check('EN 화면에 $32,000 없음', '$32,000' not in eb and '32,000' not in eb, eb[:200])
+        show_result(page)
+        open_folds(page)
+        c.eq('EN 큰 숫자 $0.77', txt(page, '#resultBig'), usd(23 / 3000 * 100))
+        c.eq('EN 한 줄 비교', txt(page, '#verdictMain'), '$0.18 cheaper per 100g than A')
+        c.eq('EN A 표시 $0.53', txt(page, '#aShowPer'), usd(64 / 12000 * 100))
+        c.eq('EN A 실제 $0.95', txt(page, '#aTrue'), usd(64 / 6750 * 100))
+        ensure_step1(page)
+
+        # 3) EN 프리셋 4종도 USD 기준
+        for key, (pa, pb) in {'dogDry': (64, 23), 'catDry': (43, 12), 'treat': (16, 5), 'wetCan': (30, 9)}.items():
+            page.click(f'#presetChips .chip[data-preset="{key}"]')
+            page.wait_for_timeout(60)
+            s = st(page)
+            c.eq(f'EN 프리셋 {key} A ${pa}', s['a']['price'], pa)
+            c.eq(f'EN 프리셋 {key} B ${pb}', s['b']['price'], pb)
+
+        # 4) KO 복귀 → KRW 프리셋 원값으로 정확히 복원
+        page.click('#presetChips .chip[data-preset="dogDry"]')
+        page.wait_for_timeout(60)
+        page.click('.lang-btn[data-lang="ko"]')
+        page.wait_for_function('document.documentElement.lang === "ko"')
+        page.wait_for_timeout(150)
+        s = st(page)
+        c.eq('KO 복귀 A 89000', s['a']['price'], 89000)
+        c.eq('KO 복귀 B 32000', s['b']['price'], 32000)
+        c.eq('KO 복귀 통화 ₩', txt(page, '#aCur'), '₩')
+
+        # 5) 직접 입력한 가격은 언어 전환 시 참고 환율로 환산 (1 USD = 1,380 KRW)
+        page.fill('#aPrice', '69000')
+        page.fill('#bPrice', '27600')
+        page.wait_for_timeout(60)
+        c.eq('직접 입력 후 프리셋 해제', st(page)['preset'], None)
+        page.click('.lang-btn[data-lang="en"]')
+        page.wait_for_function('document.documentElement.lang === "en"')
+        page.wait_for_timeout(150)
+        s = st(page)
+        c.eq('커스텀 69,000 KRW → $50', s['a']['price'], 50)
+        c.eq('커스텀 27,600 KRW → $20', s['b']['price'], 20)
+        c.eq('커스텀 입력값 A 50', page.locator('#aPrice').input_value(), '50')
+        c.eq('커스텀 입력값 B 20', page.locator('#bPrice').input_value(), '20')
+        page.click('.lang-btn[data-lang="ko"]')
+        page.wait_for_function('document.documentElement.lang === "ko"')
+        page.wait_for_timeout(150)
+        s = st(page)
+        c.eq('환산 후 KO 복귀 A 69,000', s['a']['price'], 69000)
+        c.eq('환산 후 KO 복귀 B 27,600', s['b']['price'], 27600)
+        c.eq('페이지 예외 0', h['page_errors'], [])
+        c.eq('콘솔 오류 0', h['console_errors'], [])
+    finally:
+        h['ctx'].close()
+
+    # 6) 영어 브라우저 자동 감지(신규 방문)에서도 USD 기본값으로 시작
+    h2 = open_page(browser, viewport={'width': 390, 'height': 844}, locale='en-US')
+    p2 = h2['page']
+    try:
+        s2 = st(p2)
+        c.eq('EN 자동감지: lang en', s2['lang'], 'en')
+        c.eq('EN 자동감지: A 64 USD', s2['a']['price'], 64)
+        c.eq('EN 자동감지: B 23 USD', s2['b']['price'], 23)
+        c.eq('EN 자동감지: A 입력값 64', p2.locator('#aPrice').input_value(), '64')
+        c.eq('EN 자동감지: 통화 $', txt(p2, '#aCur'), '$')
+        b2 = body_text(p2)
+        c.check('EN 자동감지: $89,000 없음', '$89,000' not in b2 and '89,000' not in b2, b2[:200])
+        show_result(p2)
+        c.eq('EN 자동감지: 큰 숫자 $0.77', txt(p2, '#resultBig'), usd(23 / 3000 * 100))
+        c.eq('EN 자동감지: 한 줄 비교', txt(p2, '#verdictMain'), '$0.18 cheaper per 100g than A')
+        h2['ctx'].close()
+    finally:
+        pass
+
+    # 7) ?lang=en URL 으로도 USD 기본값
+    h3 = open_page(browser, query='lang=en', locale='ko-KR')
+    try:
+        s3 = st(h3['page'])
+        c.eq('?lang=en: A 64 USD', s3['a']['price'], 64)
+        c.eq('?lang=en: B 23 USD', s3['b']['price'], 23)
+        c.eq('?lang=en: 통화 $', txt(h3['page'], '#aCur'), '$')
+        h3['ctx'].close()
+    finally:
+        pass
+
+
+# ---------------------------------------------------------------------------
+# ⑮ 펄친 콘텐츠가 하단 바·푸터에 가리지 않음 (모바일 390 · 440 · 데스크톱 1280)
+# ---------------------------------------------------------------------------
+def t15_fold_not_covered(browser, c, shots):
+    def geom(page, fold_sel, step_sel):
+        return page.evaluate("""(args) => {
+            const [foldSel, stepSel] = args;
+            const r = (el) => el.getBoundingClientRect();
+            const fold = document.querySelector(foldSel);
+            const foot = document.querySelector(stepSel + ' .step-foot');
+            const footer = document.querySelector('.site-footer');
+            const frame = document.querySelector('.app-frame');
+            const last = fold.querySelector('.fold-body').lastElementChild;
+            const rb = r(fold.querySelector('.fold-body'));
+            const rf = r(foot), rft = r(footer);
+            let covered = false;
+            if (last) {
+                const rl = r(last);
+                const el = document.elementFromPoint(Math.min(window.innerWidth - 2, Math.max(2, rl.left + rl.width / 2)), Math.min(window.innerHeight - 2, Math.max(2, rl.top + rl.height / 2)));
+                covered = !!(el && (foot.contains(el) || footer.contains(el) || !fold.contains(el)));
+            }
+            return {
+                docH: document.documentElement.scrollHeight, ih: window.innerHeight,
+                foldBodyBottom: Math.round(rb.bottom), foldBodyTop: Math.round(rb.top),
+                footTop: Math.round(rf.top), footBottom: Math.round(rf.bottom),
+                footerTop: Math.round(rft.top), footerBottom: Math.round(rft.bottom),
+                frameScrollH: frame.scrollHeight, frameClientH: frame.clientHeight,
+                lastCovered: covered, scrollY: window.scrollY,
+                footPadBottom: parseFloat(getComputedStyle(foot).paddingBottom),
+                footerPadBottom: parseFloat(getComputedStyle(footer).paddingBottom),
+            };
+        }""", [fold_sel, step_sel])
+
+    # ---- 모바일 390×844 : 세부 설정 펄침
+    h = open_page(browser, viewport={'width': 390, 'height': 844}, dsf=2)
+    page = h['page']
+    try:
+        page.click('#moreSettings > summary')
+        page.wait_for_timeout(150)
+        c.eq('모바일: 세부 설정 펄침', page.evaluate("document.getElementById('moreSettings').open"), True)
+        g = geom(page, '#moreSettings', '#stepInput')
+        c.check('모바일: 펄침 시 문서가 뷰포트보다 길어져 스크롤 가능', g['docH'] > g['ih'], g)
+        c.check('모바일: 세부 설정 콘텐츠가 확인 바보다 위에서 끝남(겹침 없음)', g['foldBodyBottom'] <= g['footTop'], g)
+        c.check('모바일: 확인 바가 푸터보다 위', g['footBottom'] <= g['footerTop'] + 1, g)
+        c.check('모바일: 하단 바·푸터가 푸터에 덮이지 않음', not g['lastCovered'] or g['foldBodyBottom'] <= g['footerTop'], g)
+        # 맨 아래까지 스크롤했을 때 마지막 안내 문구가 바/푸터에 가리지 않고 보임
+        page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+        page.wait_for_timeout(120)
+        last_ok = page.evaluate("""() => {
+            const note = document.querySelector('#moreSettings .keep-note');
+            note.scrollIntoView({ block: 'center' });
+            const r = note.getBoundingClientRect();
+            const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            const foot = document.querySelector('#stepInput .step-foot');
+            const footer = document.querySelector('.site-footer');
+            return { ok: !!(el && note.contains(el)) && !foot.contains(el) && !footer.contains(el),
+                     top: Math.round(r.top), bottom: Math.round(r.bottom), ih: window.innerHeight };
+        }""")
+        c.check('모바일: 스크롤 후 세부 설정 마지막 문구 가리지 않음', last_ok['ok'], last_ok)
+        c.check('모바일: 하단 바 여백/푸터 세이프에어리어 패딩 설정됨', g['footPadBottom'] >= 4 and g['footerPadBottom'] >= 14, g)
+        page.screenshot(path=str(SHOT_DIR / 'farmersdog-mobile-step1-moreopen.png'))
+        c.check('모바일 세부 설정 펄침 스크린샷 저장', (SHOT_DIR / 'farmersdog-mobile-step1-moreopen.png').stat().st_size > 20000, '')
+
+        # ---- 모바일 Step 2 : 자세히 보기 펄침
+        page.click('#confirmBtn')
+        page.wait_for_function('document.getElementById("stepResult").hidden === false')
+        page.wait_for_timeout(150)
+        page.click('#detailFold > summary')
+        page.wait_for_timeout(150)
+        g2 = geom(page, '#detailFold', '#stepResult')
+        c.check('모바일 Step2: 자세히 보기 펄침 시 문서 스크롤 가능', g2['docH'] > g2['ih'], g2)
+        c.check('모바일 Step2: 상세 콘텐츠가 다시 입력 바보다 위에서 끝남', g2['foldBodyBottom'] <= g2['footTop'], g2)
+        c.check('모바일 Step2: 다시 입력 바·푸터가 상세를 가리지 않음', g2['footBottom'] <= g2['footerTop'] + 1, g2)
+        page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+        page.wait_for_timeout(120)
+        last_ok2 = page.evaluate("""() => {
+            const note = document.querySelector('#detailFold .disclaimers p:last-child');
+            note.scrollIntoView({ block: 'center' });
+            const r = note.getBoundingClientRect();
+            const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            const foot = document.querySelector('#stepResult .step-foot');
+            const footer = document.querySelector('.site-footer');
+            return { ok: !!(el && note.contains(el)) && !foot.contains(el) && !footer.contains(el), top: Math.round(r.top), bottom: Math.round(r.bottom) };
+        }""")
+        c.check('모바일 Step2: 스크롤 후 면책 마지막 줄 가리지 않음', last_ok2['ok'], last_ok2)
+        page.screenshot(path=str(SHOT_DIR / 'farmersdog-mobile-step2-detailopen.png'))
+        c.check('모바일 자세히 보기 펄침 스크린샷 저장', (SHOT_DIR / 'farmersdog-mobile-step2-detailopen.png').stat().st_size > 20000, '')
+        c.eq('모바일: 페이지 예외 0', h['page_errors'], [])
+        c.eq('모바일: 콘솔 오류 0', h['console_errors'], [])
+    finally:
+        h['ctx'].close()
+
+    # ---- 440px 넓이 모바일 뷰포트에서도 가로 넘침·겹침 없음
+    h2 = open_page(browser, viewport={'width': 440, 'height': 844}, dsf=2)
+    p2 = h2['page']
+    try:
+        p2.click('#moreSettings > summary')
+        p2.wait_for_timeout(150)
+        g3 = geom(p2, '#moreSettings', '#stepInput')
+        c.check('440: 세부 설정 펄침 콘텐츠가 확인 바에 가리지 않음', g3['foldBodyBottom'] <= g3['footTop'], g3)
+        c.check('440: 문서 스크롤 가능', g3['docH'] > g3['ih'], g3)
+        sw = p2.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.check('440: 세부 설정 펄침 가로 스크롤 없음', sw[0] <= sw[1], sw)
+        p2.screenshot(path=str(SHOT_DIR / 'farmersdog-mobile-440-moreopen.png'))
+        c.check('440 세부 설정 펄침 스크린샷 저장', (SHOT_DIR / 'farmersdog-mobile-440-moreopen.png').stat().st_size > 20000, '')
+        p2.click('#confirmBtn')
+        p2.wait_for_function('document.getElementById("stepResult").hidden === false')
+        p2.wait_for_timeout(120)
+        p2.click('#detailFold > summary')
+        p2.wait_for_timeout(150)
+        g4 = geom(p2, '#detailFold', '#stepResult')
+        c.check('440 Step2: 자세히 보기 콘텐츠가 다시 입력 바에 가리지 않음', g4['foldBodyBottom'] <= g4['footTop'], g4)
+        p2.screenshot(path=str(SHOT_DIR / 'farmersdog-mobile-440-detailopen.png'))
+        c.check('440 자세히 보기 펄침 스크린샷 저장', (SHOT_DIR / 'farmersdog-mobile-440-detailopen.png').stat().st_size > 20000, '')
+        c.eq('440: 페이지 예외 0', h2['page_errors'], [])
+        c.eq('440: 콘솔 오류 0', h2['console_errors'], [])
+    finally:
+        h2['ctx'].close()
+
+    # ---- 데스크톱 1280×800 : 프레임 내부 스크롤로 전체 콘텐츠에 닿을 수 있고 바·푸터가 가리지 않음
+    h3 = open_page(browser, viewport={'width': 1280, 'height': 800}, dsf=1)
+    p3 = h3['page']
+    try:
+        p3.click('#moreSettings > summary')
+        p3.wait_for_timeout(150)
+        g5 = geom(p3, '#moreSettings', '#stepInput')
+        c.check('데스크톱: 세부 설정 펄침 시 프레임 내부 스크롤 가능', g5['frameScrollH'] > g5['frameClientH'], g5)
+        c.check('데스크톱: 세부 설정 콘텐츠가 확인 바보다 위에서 끝남(겹침 없음)', g5['foldBodyBottom'] <= g5['footTop'], g5)
+        # 프레임을 맨 아래까지 스크롤하면 확인 버튼·푸터가 보임
+        p3.evaluate("document.querySelector('.app-frame').scrollTo(0, document.querySelector('.app-frame').scrollHeight)")
+        p3.wait_for_timeout(120)
+        bottom_ok = p3.evaluate("""() => {
+            const cta = document.getElementById('confirmBtn').getBoundingClientRect();
+            const f = document.querySelector('.app-frame').getBoundingClientRect();
+            return { ctaVisible: cta.bottom <= f.bottom + 1 && cta.top >= f.top - 1, ctaBottom: Math.round(cta.bottom), frameBottom: Math.round(f.bottom) };
+        }""")
+        c.check('데스크톱: 스크롤 후 확인 버튼이 프레임 안에 보임', bottom_ok['ctaVisible'], bottom_ok)
+        p3.screenshot(path=str(SHOT_DIR / 'farmersdog-desktop-1280-moreopen.png'))
+        c.check('데스크톱 세부 설정 펄침 스크린샷 저장', (SHOT_DIR / 'farmersdog-desktop-1280-moreopen.png').stat().st_size > 20000, '')
+        p3.click('#confirmBtn')
+        p3.wait_for_function('document.getElementById("stepResult").hidden === false')
+        p3.wait_for_timeout(120)
+        p3.click('#detailFold > summary')
+        p3.wait_for_timeout(150)
+        g6 = geom(p3, '#detailFold', '#stepResult')
+        c.check('데스크톱 Step2: 자세히 보기 콘텐츠가 다시 입력 바보다 위에서 끝남', g6['foldBodyBottom'] <= g6['footTop'], g6)
+        c.check('데스크톱 Step2: 프레임 내부 스크롤 가능', g6['frameScrollH'] > g6['frameClientH'], g6)
+        c.eq('데스크톱: 페이지 예외 0', h3['page_errors'], [])
+        c.eq('데스크톱: 콘솔 오류 0', h3['console_errors'], [])
+    finally:
+        h3['ctx'].close()
+
+
+# ---------------------------------------------------------------------------
+# ⑯ 모바일 UX: 뒤로가기 동선 · 터치 타깃 확대 · 상단 빈 공간 축소 · 날짜 표시
+# ---------------------------------------------------------------------------
+def t16_mobile_ux_patch(browser, c, shots):
+    h = open_page(browser, viewport={'width': 390, 'height': 844}, dsf=2)
+    page = h['page']
+    try:
+        # 1) 상단 빈 공간 축소: 첫 입력 카드가 헤더 바로 아래에서 시작
+        top = page.evaluate("""() => {
+            const head = document.querySelector('.app-head').getBoundingClientRect();
+            const card = document.getElementById('amountForm').getBoundingClientRect();
+            return { gap: Math.round(card.top - head.bottom), headBottom: Math.round(head.bottom), cardTop: Math.round(card.top) };
+        }""")
+        c.check('Step1 상단 빈 공간 축소 (헤더→입력카드 간격 ≤ 24px)', top['gap'] <= 24, top)
+
+        # 2) 터치 타깃 44px 수준 (세부 설정 내부 포함)
+        def box(sel):
+            return page.locator(sel).first.bounding_box()
+
+        open_settings(page)
+        page.wait_for_timeout(60)
+        for sel, label, minh in [
+            ('#petChips .chip', '반려동물 칩', 44), ('#presetChips .chip', '종류별 프리셋 칩', 44),
+            ('#dailyPresets button', '하루 급여량 프리셋', 44), ('#moreSettings > summary', '세부 설정 요약', 44),
+            ('#openDate', '개봉일 입력', 44), ('.text-input', '이름 입력', 44),
+            ('.link-btn', '하단 법적 링크', 44), ('.lang-btn', '언어 버튼', 40),
+            ('.seg .seg-btn', '단위 체계 버튼', 40), ('#confirmBtn', '확인 버튼', 48),
+            ('.site-footer', '푸터 여백 포함', 80),
+        ]:
+            b = box(sel)
+            c.check(f'터치 타깃 {label} 높이 ≥ {minh}px', b is not None and b['height'] >= minh,
+                    f'{sel}: {None if b is None else round(b["height"], 1)}')
+        close_folds(page)
+
+        # 3) 한국어 날짜 표시 yyyy-mm-dd (네이티브 입력 대신 텍스트 표시)
+        dw = page.evaluate("""() => {
+            const wrap = document.querySelector('#openDate').closest('.date-wrap');
+            const ph = wrap.querySelector('.date-ph');
+            return { cls: wrap.className, phText: ph.textContent, phVisible: getComputedStyle(ph).display !== 'none', inputValue: document.getElementById('openDate').value };
+        }""")
+        c.check('KO 개봉일 표시 yyyy-mm-dd', dw['phVisible'] and dw['phText'] == dw['inputValue'] and '/' not in dw['phText'], dw)
+        c.check('KO 개봉일 date-wrap iso 클래스', 'iso' in dw['cls'], dw['cls'])
+        open_settings(page)
+        page.wait_for_timeout(60)
+        ew = page.evaluate("""() => {
+            const wrap = document.getElementById('expiryDate').closest('.date-wrap');
+            const ph = wrap.querySelector('.date-ph');
+            return { phText: ph.textContent, empty: ph.dataset.empty, display: getComputedStyle(ph).display };
+        }""")
+        c.check('KO 빈 유통기한 YYYY-MM-DD 플레이스홀더', ew['phText'] == 'YYYY-MM-DD' and ew['empty'] == 'true' and ew['display'] != 'none', ew)
+        page.fill('#expiryDate', '2027-01-10')
+        page.wait_for_timeout(60)
+        ew2 = page.evaluate("""() => {
+            const wrap = document.getElementById('expiryDate').closest('.date-wrap');
+            const ph = wrap.querySelector('.date-ph');
+            return { phText: ph.textContent, empty: ph.dataset.empty };
+        }""")
+        c.check('KO 유통기한 입력 후 yyyy-mm-dd 표시', ew2['phText'] == '2027-01-10' and ew2['empty'] == 'false', ew2)
+        page.fill('#expiryDate', '')
+        page.wait_for_timeout(60)
+        c.eq('유통기한 비우면 기본 계산으로 복귀', st(page)['expiry'], '')
+        close_folds(page)
+
+        # 4) 영어: 날짜는 네이티브 입력 유지 (커스텀 텍스트 숨김)
+        page.click('.lang-btn[data-lang="en"]')
+        page.wait_for_function('document.documentElement.lang === "en"')
+        page.wait_for_timeout(150)
+        en_date = page.evaluate("""() => {
+            const wrap = document.querySelector('#openDate').closest('.date-wrap');
+            const ph = wrap.querySelector('.date-ph');
+            return { cls: wrap.className, display: getComputedStyle(ph).display, inputValue: document.getElementById('openDate').value };
+        }""")
+        c.check('EN 날짜는 네이티브 표시(iso 아님, 텍스트 숨김)', 'iso' not in en_date['cls'] and en_date['display'] == 'none', en_date)
+        page.click('.lang-btn[data-lang="ko"]')
+        page.wait_for_function('document.documentElement.lang === "ko"')
+        page.wait_for_timeout(150)
+        # 언어 전환으로 프리셋 가격이 64/23 → 89000/32000 되돌아옴
+        c.eq('KO 복귀 A 가격 89000', st(page)['a']['price'], 89000)
+
+        # 5) 모바일 뒤로가기(2 / 2 → 1 / 2 수정 동선)
+        page.click('#confirmBtn')
+        page.wait_for_function('document.getElementById("stepResult").hidden === false')
+        page.wait_for_timeout(80)
+        c.eq('확인 → Step 2', txt(page, '#stepTag'), '2 / 2')
+        page.go_back()
+        page.wait_for_function('document.getElementById("stepInput").hidden === false')
+        page.wait_for_timeout(80)
+        c.eq('브라우저 뒤로가기 → Step 1', txt(page, '#stepTag'), '1 / 2')
+        c.eq('뒤로가기 후 Step 1 표시', page.locator('#stepInput').is_visible(), True)
+        c.eq('뒤로가기 후 Step 2 숨김', page.locator('#stepResult').is_hidden(), True)
+        page.go_forward()
+        page.wait_for_function('document.getElementById("stepResult").hidden === false')
+        page.wait_for_timeout(80)
+        c.eq('앞으로가기 → Step 2', txt(page, '#stepTag'), '2 / 2')
+        c.eq('앞으로가기 결과 유지', txt(page, '#resultBig'), won(32000 / 3000 * 100))
+        page.go_back()
+        page.wait_for_function('document.getElementById("stepInput").hidden === false')
+        page.wait_for_timeout(60)
+        # UI ← 다시 입력 버튼도 Step 1로 (히스토리 항목 정리)
+        page.click('#confirmBtn')
+        page.wait_for_function('document.getElementById("stepResult").hidden === false')
+        page.wait_for_timeout(60)
+        page.click('#backBtn')
+        page.wait_for_function('document.getElementById("stepInput").hidden === false')
+        page.wait_for_timeout(60)
+        c.eq('UI 다시 입력 → Step 1', txt(page, '#stepTag'), '1 / 2')
+        c.eq('Step 1 표시', page.locator('#stepInput').is_visible(), True)
+        c.eq('입력값 유지 150', page.locator('#daily').input_value(), '150')
+
+        # 6) Step 2 도 상단 빈 공간 축소
+        page.click('#confirmBtn')
+        page.wait_for_function('document.getElementById("stepResult").hidden === false')
+        page.wait_for_timeout(150)
+        top2 = page.evaluate("""() => {
+            const head = document.querySelector('.app-head').getBoundingClientRect();
+            const v = document.getElementById('verdictBar').getBoundingClientRect();
+            return { gap: Math.round(v.top - head.bottom) };
+        }""")
+        c.check('Step2 상단 빈 공간 축소 (헤더→결과 간격 ≤ 24px)', top2['gap'] <= 24, top2)
+        page.screenshot(path=str(SHOT_DIR / 'farmersdog-mobile-step2-patched.png'))
+        c.check('모바일 Step2 패치 스크린샷 저장', (SHOT_DIR / 'farmersdog-mobile-step2-patched.png').stat().st_size > 20000, '')
+        c.eq('페이지 예외 0', h['page_errors'], [])
+        c.eq('콘솔 오류 0', h['console_errors'], [])
+    finally:
+        h['ctx'].close()
+
+    # 모바일 390에서도 한 화면에 들어옴(접힘 기본 상태)
+    h2 = open_page(browser, viewport={'width': 390, 'height': 844}, dsf=2)
+    try:
+        d = h2['page'].evaluate('[document.documentElement.scrollHeight, window.innerHeight, document.documentElement.scrollWidth]')
+        c.check('모바일 390 기본 Step1 한 화면(세로 넘침 없음)', d[0] <= d[1], d)
+        h2['ctx'].close()
+    finally:
+        pass
+
+
+# ---------------------------------------------------------------------------
 def main():
     global BASE
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -1914,6 +2327,9 @@ def main():
         ('⑪ 레이아웃(390×844/1280×800, Step1·2)·가로/세로 넘침 0·₩ 글리프·스크린샷 4장', t11),
         ('⑫ 경계값 — 동률·0원·카드별 계산 불가·거대 수치·날짜 경계', t12),
         ('⑬ 2스텝 전환(확인→결과→다시 입력)·접이식·입력값 localStorage 복원', t13),
+        ('⑭ 언어별 기본 가격 프리셋·통화 정합(영어 전환 시 $89,000 버그 회귀)', t14_language_price_presets),
+        ('⑮ 펄친 콘텐츠가 하단 바·푸터에 가리지 않음(모바일 390·440·데스크톱 1280)', t15_fold_not_covered),
+        ('⑯ 모바일 UX 패치(뒤로가기 2/2→1/2·터치 44px·상단 빈 공간·날짜 표시)', t16_mobile_ux_patch),
     ]
     try:
         with sync_playwright() as p:
