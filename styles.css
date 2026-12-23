@@ -1450,7 +1450,7 @@ details.fold[open] > summary {
 }
 
 /* ===== 급여량 계산 패널 ===== */
-.feed[hidden], .auto-badge[hidden], .feed [hidden] { display: none !important; }
+.stale-note[hidden], .feed[hidden], .auto-badge[hidden], .feed [hidden] { display: none !important; }
 .auto-badge { margin: 0 auto 0 6px; padding: 2px 7px; border-radius: 999px; background: #e3ebdd; color: var(--kale); font-size: 10.5px; font-weight: 700; white-space: nowrap; }
 .feed { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--frame); }
 .feed > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; min-height: 44px; padding: 6px 12px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 700; color: var(--kale); }
@@ -1477,6 +1477,9 @@ details.fold[open] > summary {
 .feed-apply { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: var(--kale); color: var(--frame); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .feed-apply:disabled { background: var(--line); color: #5c5f50; cursor: not-allowed; }
 .feed-result .feed-reason:first-child { margin: 0 0 6px; }
+.stale-note { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0; padding: 4px 4px 4px 12px; border: 1px solid #9a4a12; border-radius: 12px; background: var(--frame); }
+.stale-note p { flex: 1; margin: 0; padding: 8px 0; font-size: 12px; font-weight: 700; line-height: 1.45; color: #9a4a12; }
+.stale-note button { flex: none; width: 44px; height: 44px; border: 0; background: none; color: #9a4a12; font: inherit; cursor: pointer; }
 .care { display: flex; flex-direction: column; gap: 8px; }
 .feed-body .care-urgent { padding: 10px 12px; border: 2px solid #9a4a12; border-radius: 12px; font-weight: 700; color: #9a4a12; }
 .care-guide { border: 1px solid var(--line); border-radius: 12px; background: var(--card); }

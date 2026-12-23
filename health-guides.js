@@ -10,7 +10,7 @@
     aaha2021: { title: 'AAHA 2021 Nutrition and Weight Management Guidelines', url: 'https://www.aaha.org/resources/2021-aaha-nutrition-and-weight-management-guidelines/' },
     aaha2026dog: { title: 'AAHA 2026 Diabetes Management Guidelines for Dogs', url: 'https://www.aaha.org/resources/2026-aaha-diabetes-management-guidelines-for-dogs/section-6-dietary-management-in-diabetic-dogs/' },
     aaha2026cat: { title: 'AAHA 2026 Diabetes Management Guidelines for Cats', url: 'https://jaaha.kglmeridian.com/view/journals/aaha/62/3/article-p65.xml' },
-    iris: { title: 'IRIS (International Renal Interest Society)', url: 'https://www.iris-kidney.com/' },
+    iris: { title: 'IRIS (International Renal Interest Society)', url: 'https://www.iris-kidney.com/iris-guidelines-1' },
     wsava: { title: 'WSAVA Global Nutrition Guidelines', url: 'https://wsava.org/global-guidelines/global-nutrition-guidelines/' },
     msd: { title: 'MSD Veterinary Manual: Nutrition in Disease Management', url: 'https://www.msdvetmanual.com/management-and-nutrition/nutrition-small-animals/nutrition-in-disease-management-in-small-animals' },
     aafco: { title: 'FDA: “Complete and Balanced” Pet Food', url: 'https://www.fda.gov/animal-veterinary/animal-health-literacy/complete-and-balanced-pet-food' },

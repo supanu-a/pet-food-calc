@@ -54,7 +54,7 @@ KST = timezone(timedelta(hours=9))
 LB = 453.59237
 OZ = 28.349523125
 PER_LB_FACTOR = LB / 100.0
-CACHE_NAME = 'pet-food-calc-v5'
+CACHE_NAME = 'pet-food-calc-v5-1'
 SHOT_NAMES = [
     'farmersdog-mobile-step1.png',
     'farmersdog-mobile-step2.png',
@@ -2309,13 +2309,15 @@ HEAD_KO = '하루 약 238–277kcal · 사료 약 59–69g'
 UNSUPPORTED_KO = '이 상태는 자동 계산을 지원하지 않아요. 수의사와 상담하세요'
 
 
-def open_feed(browser, pet='dog', **kw):
+def open_feed(browser, pet='dog', stage='adult', **kw):
     h = open_page(browser, **kw)
     page = h['page']
     open_settings(page)
     if pet == 'cat':
         page.click('#petChips .chip[data-pet="cat"]')
     page.click('#feedPanel > summary')
+    if stage:
+        page.click(f'#feedStage button[data-value="{stage}"]')
     return h
 
 
@@ -2346,7 +2348,7 @@ def done(c, h):
 
 def estimate_js(page, **kw):
     base = {'pet': 'cat', 'status': 'neutered', 'age': None, 'weightKg': 4, 'targetKg': None,
-            'food': 4000, 'foodUnit': 'kg', 'treats': None, 'restricted': False}
+            'food': 4000, 'foodUnit': 'kg', 'treats': None, 'restricted': False, 'lifeStage': 'adult'}
     base.update(kw)
     return page.evaluate('(i) => window.Nutrition.estimate(i)', base)
 
@@ -2897,6 +2899,7 @@ def v41_min_apply(browser, c, shots):
             page.evaluate("document.getElementById('feedPanel').open = true")
             page.select_option('#feedBreed', breed)
             page.click('#feedSex button[data-value="male"]')
+            page.click('#feedStage button[data-value="adult"]')
             feed(page, weight, 'neutered', '4000')
             c.eq(f'{breed}: 버튼', txt(page, '#feedApply'), f'이 값으로 적용 · 최솟값 {expected}g')
             page.click('#feedApply')
@@ -2929,7 +2932,7 @@ def pressed(page, group):
 
 
 def v5_chips(browser, c, shots):
-    h = open_feed(browser, viewport={'width': 390, 'height': 844})
+    h = open_feed(browser, stage=None, viewport={'width': 390, 'height': 844})
     page = h['page']
     try:
         c.eq('생애주기 칩', page.evaluate("[...document.querySelectorAll('#feedStage button')].map((b) => b.dataset.value)"), STAGE_VALUES)
@@ -2969,7 +2972,7 @@ def v5_lock(browser, c, shots):
     page = h['page']
     try:
         feed(page, '4', 'neutered', '4000')
-        for stage in ['unknown', 'adult', 'senior']:
+        for stage in ['adult', 'senior']:
             pick(page, 'feedStage', stage)
             c.eq(f'{stage}: 계산 허용', [txt(page, '#feedBig'), page.locator('#feedApply').is_enabled()], [HEAD_KO, True])
         for health in HEALTH_VALUES[1:]:
@@ -2999,7 +3002,7 @@ def v5_lock(browser, c, shots):
                            ({'lifeStage': 'growth', 'status': None}, 'growth')]:
             r = estimate_js(page, **kw)
             c.eq(f'판정 {kw}', [r['reason'], r['mer'], r['grams'], r['applyG']], [reason, None, None, None])
-        for stage in ['unknown', 'adult', 'senior']:
+        for stage in ['adult', 'senior']:
             c.eq(f'판정 {stage} 허용', estimate_js(page, lifeStage=stage, health='none')['reason'], None)
     finally:
         done(c, h)
@@ -3018,7 +3021,7 @@ def v5_guide(browser, c, shots):
         for v in HEALTH_VALUES:
             pick(page, 'feedHealth', v)
             c.eq(f'{v}: 단계 고지', page.locator('#careStageNote').is_visible(), v != 'none')
-            c.eq(f'{v}: 요로 경고', page.locator('#careUrgent').is_visible(), v == 'urinary')
+            c.eq(f'{v}: 응급 경고', page.locator('#careUrgent').is_visible(), v in ('urinary', 'multiple', 'unknown'))
         pick(page, 'feedHealth', 'urinary')
         c.eq('응급 문구', txt(page, '#careUrgent'), '배뇨하려다 거의/전혀 못 하면 즉시 동물병원에 가세요.')
         pick(page, 'feedHealth', 'kidney')
@@ -3152,6 +3155,154 @@ def v5_sw_update(browser, c, shots):
 
 
 # ---------------------------------------------------------------------------
+# ㊴~㊷ v5.1
+# ---------------------------------------------------------------------------
+def v51_unknown_lock(browser, c, shots):
+    h = open_feed(browser, 'cat', stage=None)
+    page = h['page']
+    try:
+        feed(page, '4', 'neutered', '4000')
+        c.eq('미선택: 값 숨김', txt(page, '#feedBig'), '—')
+        c.eq('미선택: 문구', txt(page, '#feedReason'), '생애주기(성장기/성체/시니어)를 먼저 선택해 주세요.')
+        locked(c, page, '미선택')
+        page.fill('#daily', '77')
+        c.eq('수동 입력 정상', st(page)['daily'], 77)
+        c.eq('수동값에는 배너 없음', page.locator('#staleNote').is_hidden(), True)
+        for stage in ['adult', 'senior']:
+            pick(page, 'feedStage', stage)
+            c.eq(f'{stage}: 허용', [txt(page, '#feedBig'), page.locator('#feedApply').is_enabled()], [HEAD_KO, True])
+        for kw, reason in [({'lifeStage': 'unknown'}, 'lifeStageUnknown'), ({'lifeStage': 'unknown', 'health': 'kidney'}, 'health'),
+                           ({'lifeStage': 'unknown', 'restricted': True}, 'restricted'), ({'lifeStage': 'unknown', 'status': 'growth'}, 'growth'),
+                           ({'lifeStage': None}, None)]:
+            if reason is None:
+                got = page.evaluate("window.Nutrition.estimate({ pet: 'cat', status: 'neutered', weightKg: 4, food: 4000, foodUnit: 'kg' }).reason")
+                c.eq('생애주기 생략도 잠금', got, 'lifeStageUnknown')
+                continue
+            r = estimate_js(page, **kw)
+            c.eq(f'판정 {kw}', [r['reason'], r['mer'], r['grams'], r['applyG']], [reason, None, None, None])
+    finally:
+        done(c, h)
+
+
+def v51_stale(browser, c, shots):
+    h = open_feed(browser, 'cat', viewport={'width': 390, 'height': 844})
+    page = h['page']
+    note = lambda: page.locator('#staleNote').is_visible()
+    badge = lambda: page.locator('#autoBadge').is_visible()
+    reopen = lambda: page.evaluate("document.getElementById('moreSettings').open = true; document.getElementById('feedPanel').open = true")
+
+    def apply():
+        reopen()
+        pick(page, 'feedHealth', 'none')
+        pick(page, 'feedStage', 'adult')
+        page.uncheck('#feedRestricted')
+        feed(page, '4', 'neutered', '4000')
+        page.click('#feedApply')
+        reopen()
+
+    ko = '이전 자동 계산값은 현재 상태에 적용되지 않아요. 수의사 확인값으로 직접 입력해 주세요.'
+    try:
+        for label, act in [('health', lambda: pick(page, 'feedHealth', 'kidney')), ('growth 생애주기', lambda: pick(page, 'feedStage', 'growth')),
+                           ('growth 상태', lambda: pick(page, 'feedStatus', 'growth')), ('restricted', lambda: page.check('#feedRestricted')),
+                           ('미선택', lambda: pick(page, 'feedStage', 'unknown'))]:
+            apply()
+            c.eq(f'{label}: 적용 직후', [badge(), note()], [True, False])
+            act()
+            c.eq(f'{label}: 배너·배지', [note(), badge()], [True, False])
+            c.eq(f'{label}: 문구', txt(page, '#staleText'), ko)
+            c.eq(f'{label}: 값은 그대로', [st(page)['daily'], page.input_value('#daily')], [59, '59'])
+        pick(page, 'feedStage', 'adult')
+        c.eq('잠금 해제하면 배너 사라짐', note(), False)
+        pick(page, 'feedStage', 'unknown')
+        c.eq('다시 잠기면 다시 표시', note(), True)
+        sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.check('가로 넘침 없음', sw[0] <= sw[1], sw)
+        size = page.locator('#staleClose').bounding_box()
+        c.check('닫기 44px', size['width'] >= 44 and size['height'] >= 44, size)
+        page.locator('#staleNote').scroll_into_view_if_needed()
+        shot(page, 'v51-stale-390.png', shots)
+        for lang in ['en', 'ja', 'ko']:
+            page.click(f'.lang-btn[data-lang="{lang}"]')
+            page.wait_for_function(f'document.documentElement.lang === "{lang}"')
+            want = json.loads((SITE_DIR / 'i18n' / f'{lang}.json').read_text(encoding='utf-8'))['feed']['stale']
+            c.eq(f'{lang}: 배너 번역', [txt(page, '#staleText'), badge(), st(page)['daily']], [want, False, 59])
+        page.reload()
+        wait_ready(page)
+        c.eq('새로고침 뒤 유지', [note(), badge(), st(page)['daily']], [True, False, 59])
+        page.click('#staleClose')
+        c.eq('닫기', [note(), st(page)['daily']], [False, 59])
+        page.reload()
+        wait_ready(page)
+        c.eq('닫은 뒤 새로고침', note(), False)
+
+        # 저장된 applied 를 잠금 상태로 복원 (v5 사용자: 생애주기 없음)
+        apply()
+        page.evaluate("() => { const d = JSON.parse(localStorage.getItem('pfc.inputs')); delete d.feed.profiles.cat.lifeStage; delete d.feed.stale; localStorage.setItem('pfc.inputs', JSON.stringify(d)); }")
+        page.goto(BASE + '/?today=' + TODAY)
+        wait_ready(page)
+        c.eq('복원: 배너·배지·값', [note(), badge(), st(page)['daily']], [True, False, 59])
+
+        # 펫 전환: 잠긴 쪽에서는 배너, 값은 그대로
+        apply()
+        page.click('#petChips .chip[data-pet="dog"]')
+        c.eq('개(잠금)로 전환', [note(), badge(), st(page)['daily']], [True, False, 59])
+
+        # 직접 입력·프리셋 값에는 배너 없음
+        page.click('#petChips .chip[data-pet="cat"]')
+        for label, act, value in [('직접 입력', lambda: page.fill('#daily', '90'), 90),
+                                  ('같은 숫자 직접 입력', lambda: (page.fill('#daily', ''), page.fill('#daily', '59')), 59)]:
+            apply()
+            act()
+            reopen()
+            pick(page, 'feedHealth', 'kidney')
+            c.eq(f'{label}: 배너 없음·값 보존', [note(), st(page)['daily']], [False, value])
+        apply()
+        page.click('#dailyPresets button >> nth=0')
+        preset = st(page)['daily']
+        reopen()
+        pick(page, 'feedHealth', 'kidney')
+        c.eq('프리셋: 배너 없음·값 보존', [note(), st(page)['daily']], [False, preset])
+    finally:
+        done(c, h)
+
+
+def v51_urgent(browser, c, shots):
+    h = open_feed(browser)
+    page = h['page']
+    try:
+        for lang in ['ko', 'en', 'ja']:
+            page.click(f'.lang-btn[data-lang="{lang}"]')
+            page.wait_for_function(f'document.documentElement.lang === "{lang}"')
+            want = json.loads((SITE_DIR / 'i18n' / f'{lang}.json').read_text(encoding='utf-8'))['care']['urgent']
+            for pet in ['dog', 'cat']:
+                page.click(f'#petChips .chip[data-pet="{pet}"]')
+                page.evaluate("document.getElementById('feedPanel').open = true")
+                for v in HEALTH_VALUES:
+                    pick(page, 'feedHealth', v)
+                    shown = v in ('urinary', 'multiple', 'unknown')
+                    c.eq(f'{lang}/{pet}/{v}', txt(page, '#careUrgent') if page.locator('#careUrgent').is_visible() else None, want if shown else None)
+    finally:
+        done(c, h)
+
+
+def v51_notes(browser, c, shots):
+    h = open_feed(browser, viewport={'width': 390, 'height': 844})
+    page = h['page']
+    try:
+        for lang in ['ko', 'en', 'ja']:
+            page.click(f'.lang-btn[data-lang="{lang}"]')
+            page.wait_for_function(f'document.documentElement.lang === "{lang}"')
+            data = json.loads((SITE_DIR / 'i18n' / f'{lang}.json').read_text(encoding='utf-8'))['care']
+            c.eq(f'{lang}: 생애주기 안내', txt(page, '#careStageHint'), data['stageHint'])
+            c.eq(f'{lang}: DM 안내', page.evaluate("document.querySelector('.care-dm').textContent"), data['dmNote'])
+            sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+            c.check(f'{lang}: 가로 넘침 없음', sw[0] <= sw[1], sw)
+        c.eq('IRIS 링크', page.evaluate('window.HealthGuides.SOURCES.iris.url'), 'https://www.iris-kidney.com/iris-guidelines-1')
+    finally:
+        done(c, h)
+
+
+# ---------------------------------------------------------------------------
 def main():
     global BASE
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -3202,6 +3353,10 @@ def main():
         ('㊱ 가이드 · 응급 경고 · 체크박스 비저장', v5_guide),
         ('㊲ 3개 언어 키 · 금지 표현 0', v5_i18n),
         ('㊳ 서비스 워커 v4-2 → v5', v5_sw_update),
+        ('㊴ 생애주기 미선택 잠금', v51_unknown_lock),
+        ('㊵ 무효 자동값 안내 · 수동값 보존', v51_stale),
+        ('㊶ 응급 경고 범위', v51_urgent),
+        ('㊷ 생애주기·DM 안내 · IRIS 링크', v51_notes),
     ]
     try:
         with sync_playwright() as p:

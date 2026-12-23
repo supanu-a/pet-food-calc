@@ -56,9 +56,9 @@
 | `icon-192.png` · `icon-512.png` · `icon-maskable-192.png` · `icon-maskable-512.png` · `apple-touch-icon.png` | 앱 아이콘 |
 | `health-guides.js` | 생애주기·건강 상태 가이드 데이터(문구 키, 근거 `sourceIds`) |
 | `care-ui.js` | 접이식 나이·건강 가이드와 체크리스트 렌더링(체크 상태 저장 안 함) |
-| `sw.js` | 서비스 워커 — `pet-food-calc-v5` 캐시에 앱 셸·i18n·폰트·아이콘 사전 캐시, 페이지 이동은 네트워크 우선 |
+| `sw.js` | 서비스 워커 — `pet-food-calc-v5-1` 캐시에 앱 셸·i18n·폰트·아이콘 사전 캐시, 페이지 이동은 네트워크 우선 |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 무시됨) |
-| `tests/verify.py` | 자동 검증 38개 그룹 (Playwright, Python) |
+| `tests/verify.py` | 자동 검증 42개 그룹 (Playwright, Python) |
 | `tests/last-run.json` | 마지막 테스트 실행 리포트 (테스트가 생성) |
 | `README.md` | 이 문서 |
 
@@ -71,7 +71,7 @@ python3 -m http.server 8000   # work/pet-food-calc 폴더에서
 
 `app.js`가 `fetch('./i18n/<lang>.json')`로 사전을 불러오므로 `file://`이 아니라 **HTTP 서버**로 열어야 합니다.
 
-### 테스트 (38개 그룹)
+### 테스트 (42개 그룹)
 
 ```bash
 python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
@@ -95,7 +95,7 @@ python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
 | ⑦ | 프리셋 | 강아지/고양이 칩(45/60일), 건사료·간식·습식 캔 4종, 하루 200g 프리셋 → A 역전(₩78 차) |
 | ⑧ | 공유/복원 | 커스텀 조건 → 링크 복사→클립보드→새 컨텍스트 복원(Step 1), 잘못된 파라미터 → 기본값, EN+imperial URL 복원 |
 | ⑨ | 문구·법적 고지 | 내부/AI 티 문구 없음, 면책 2줄·모달 3탭, EN/JA 번역, 외부 요청 0, i18n 키 무결성 |
-| ⑩ | PWA·배포 준비 | SW 등록·캐시 `pet-food-calc-v5` 사전 캐시(폰트 포함), manifest, 아이콘 5종, `_headers`, README |
+| ⑩ | PWA·배포 준비 | SW 등록·캐시 `pet-food-calc-v5-1` 사전 캐시(폰트 포함), manifest, 아이콘 5종, `_headers`, README |
 | ⑪ | 레이아웃 | 모바일 390×844·데스크톱 1280×800의 Step 1·Step 2 가로/세로 넘침 0, `₩` 글리프 정상, 스크린샷 4장 |
 | ⑫ | 경계값 | 동률, 0원 제품, 카드별 계산 불가, 거대 수치, 초대량 급여 → A 승, 개봉일 변경, `?today=2027-02-28` |
 | ⑬ | 2스텝 전환 | 확인 → Step 2 → `← 다시 입력` → Step 1(값 유지), Enter 제출, 접이식 열기/닫기, `localStorage` 입력값 복원 |
@@ -109,6 +109,7 @@ python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
 - g/일 = (MER − 간식 kcal) ÷ 사료 kcal/kg × 1000. 적용 버튼은 범위의 최솟값을 넣습니다.
 - 감량은 수의사 확인 목표 체중을 직접 입력해야 계산합니다(개 1.0 · 고양이 0.8 × RER).
 - 성장기(상태 또는 생애주기), 건강 상태 선택(해당 없음 제외), 임신·수유, 질환, 저체중, 약 복용은 수치를 표시하지 않고 적용을 잠급니다. 판정은 `nutrition.js`의 `lockReason` 한 곳에서 합니다.
+- 자동 급여량은 생애주기가 성견/성묘 또는 시니어이고 건강 상태가 `해당 없음`일 때만 계산합니다. 자동 적용했던 값이 잠금 상태가 되면 입력칸 값은 그대로 두고 확인 안내를 띄웁니다.
 - 나이·건강 가이드는 참고용 정보이며 수의사 검수를 받지 않았습니다. 체크리스트 체크 상태는 저장하지 않습니다.
 - 품종 체중은 건강 판정이나 감량 목표가 아닌 참고 범위입니다.
 - 품종·체중·상태 등은 브라우저 저장소에만 저장하며 공유 링크에는 넣지 않습니다.
@@ -150,7 +151,7 @@ python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
 
 - `manifest.json`: `name: 사료·간식 계산기`, `start_url: "./"`, `scope: "./"`, `display: standalone`, `theme_color: #2E4A2E`, `background_color: #FAF6EC`.
 - 아이콘: `icon-192.png` · `icon-512.png`(any), `icon-maskable-192.png` · `icon-maskable-512.png`(maskable), `apple-touch-icon.png`(180×180).
-- `sw.js`: 설치 시 앱 셸·`i18n/*.json`·`fonts/*.woff2`·`manifest.json`·아이콘을 `pet-food-calc-v5` 캐시에 사전 저장. 페이지 이동은 네트워크 우선(오프라인 시 캐시된 `index.html`), 정적 파일은 캐시 우선. 앱 셸을 바꾸면 `CACHE_NAME`을 올려 주세요.
+- `sw.js`: 설치 시 앱 셸·`i18n/*.json`·`fonts/*.woff2`·`manifest.json`·아이콘을 `pet-food-calc-v5-1` 캐시에 사전 저장. 페이지 이동은 네트워크 우선(오프라인 시 캐시된 `index.html`), 정적 파일은 캐시 우선. 앱 셸을 바꾸면 `CACHE_NAME`을 올려 주세요.
 
 ## Cloudflare Pages 무료 배포 — 3줄 가이드
 

@@ -204,7 +204,8 @@
       "noFood": "Add food energy to get grams",
       "food": "Food energy must be above 0",
       "growth": "Automatic calculation isn't supported for this condition. Please consult your vet",
-      "health": "With a health condition, the daily amount isn’t calculated automatically. Please use the checklist below to talk with your vet."
+      "health": "With a health condition, the daily amount isn’t calculated automatically. Please use the checklist below to talk with your vet.",
+      "lifeStageUnknown": "Choose a life stage first (puppy/kitten, adult or senior)."
     },
     "diff": "{d} vs. reference range",
     "rangeNote": "A breed reference range is not a healthy weight or a weight-loss target.",
@@ -213,7 +214,9 @@
     "rangeBoth": "Reference range for both sexes {range}",
     "underBoth": "Reference range for both sexes: under {w}",
     "upToBoth": "Reference range for both sexes: up to {w}",
-    "splitSex": "Male {male} · Female {female}"
+    "splitSex": "Male {male} · Female {female}",
+    "stale": "The earlier calculated amount doesn’t apply to the current condition. Enter the amount your vet confirmed.",
+    "staleClose": "Dismiss notice"
   },
   "care": {
     "stageLabel": "Life stage",
@@ -353,6 +356,8 @@
         "vet1": "Should the diet change based on muscle and weight assessment?",
         "list1": "Did you choose knowing AAFCO has no separate senior nutrient profile?"
       }
-    }
+    },
+    "stageHint": "Dogs are senior in the last 25% of expected lifespan; cats are kittens under 1 and senior over 10 (ask your vet about your pet).",
+    "dmNote": "If phosphorus or other values aren’t on the label, ask the maker. Don’t compare wet and dry percentages directly; use dry matter (DM)."
   }
 }

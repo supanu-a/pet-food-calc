@@ -29,6 +29,7 @@
     if (health !== 'none') return 'health';
     if (restricted) return 'restricted';
     if (lifeStage === 'growth' || status === 'growth') return 'growth';
+    if (lifeStage === 'unknown') return 'lifeStageUnknown';
     return null;
   }
 

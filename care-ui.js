@@ -9,6 +9,8 @@
     ['section.vet', 'vetQuestionKeys'],
     ['section.list', 'checklistKeys'],
   ];
+  // 배뇨 문제가 섞여 있을 수 있는 선택에서는 응급 경고를 보여 준다.
+  const URGENT = ['urinary', 'multiple', 'unknown'];
   let bodyKey = '';
   const $ = (id) => document.getElementById(id);
   const el = (tag, text, className) => {
@@ -45,6 +47,7 @@
       body.append(section);
     });
     body.append(el('p', t('aafco'), 'feed-small'));
+    body.append(el('p', t('dmNote'), 'feed-small care-dm'));
     const sources = el('p', t('sources') + ': ', 'feed-small care-sources');
     guide.sourceIds.forEach((id, i) => {
       const link = el('a', window.HealthGuides.SOURCES[id].title);
@@ -69,7 +72,8 @@
       $('careMultiple').hidden = health !== 'multiple';
       $('careBox').hidden = false;
       $('careStageNote').hidden = health === 'none';
-      $('careUrgent').hidden = health !== 'urinary';
+      $('careUrgent').hidden = !URGENT.includes(health);
+      $('careStageHint').textContent = t('stageHint');
       const key = [lang, pet, health, lifeStage].join('|');
       if (key !== bodyKey) {
         bodyKey = key;

@@ -15,6 +15,7 @@
 
   const profiles = { dog: blank(), cat: blank() };
   let applied = null; // { pet, grams }
+  let stale = null; // 자동 적용이 풀렸지만 입력칸에 그대로 남은 값 { pet, grams }
   let api = null;
   let ctx = null;
   let filterText = '';
@@ -173,9 +174,12 @@
   function render(next) {
     if (!api) return;
     if (next) ctx = next;
-    if (applied && (applied.pet !== ctx.pet || applied.grams !== ctx.daily)) applied = null;
     const p = profile();
-    if (applied && estimate().applyG !== applied.grams) applied = null;
+    if (applied && (applied.pet !== ctx.pet || applied.grams !== ctx.daily || estimate().applyG !== applied.grams)) {
+      stale = applied;
+      applied = null;
+    }
+    if (stale && stale.grams !== ctx.daily) stale = null;
     document.querySelectorAll('[data-feed]').forEach((n) => { n.textContent = t(n.dataset.feed); });
     document.querySelectorAll('[data-feed-placeholder]').forEach((n) => { n.placeholder = t(n.dataset.feedPlaceholder); });
     $('feedSearch').setAttribute('aria-label', t('search'));
@@ -202,11 +206,16 @@
     const grams = Number.isFinite(ctx.daily) && ctx.daily > 0 ? gramText(ctx.daily) + 'g' : '—';
     $('feedSummary').textContent = t(applied ? 'summaryAuto' : 'summaryManual', { g: grams });
     $('autoBadge').hidden = !applied;
+    const warn = !!stale && window.Nutrition.lockReason(p) !== null;
+    $('staleNote').hidden = !warn;
+    $('staleText').textContent = warn ? t('stale') : '';
+    $('staleClose').setAttribute('aria-label', t('staleClose'));
   }
 
   /* 계산 조건이 바뀌면 이전에 적용한 값은 더 이상 "자동 계산" 값이 아니다. */
   function change(patch) {
     Object.assign(profile(), patch);
+    if (applied) stale = applied;
     applied = null;
     api.onChange();
   }
@@ -234,9 +243,15 @@
       const r = estimate();
       if (r.reason) return;
       applied = { pet: ctx.pet, grams: r.applyG };
+      stale = null;
       $('feedPanel').open = false;
       api.applyDaily(r.applyG);
       $('feedPanel').querySelector('summary').focus({ preventScroll: true });
+    });
+    $('staleClose').addEventListener('click', () => {
+      stale = null;
+      api.onChange();
+      $('daily').focus({ preventScroll: true });
     });
     // 입력칸에서 Enter 를 눌러도 결과 화면으로 넘어가지 않게 한다.
     $('feedPanel').addEventListener('keydown', (e) => {
@@ -251,8 +266,8 @@
       $('feedPanel').hidden = false;
     },
     render,
-    release() { applied = null; },
-    serialize() { return { profiles, applied }; },
+    release() { applied = null; stale = null; }, // 사용자가 직접 넣은 값
+    serialize() { return { profiles, applied, stale }; },
     restore(data) {
       if (!data || typeof data !== 'object') return;
       const numberOrNull = (v) => (Number.isFinite(v) ? v : null);
@@ -270,8 +285,9 @@
         if (LIFE_STAGES.includes(s.lifeStage)) p.lifeStage = s.lifeStage;
         if (HEALTH.includes(s.health)) p.health = s.health;
       });
-      const a = data.applied;
-      applied = a && PETS.includes(a.pet) && Number.isFinite(a.grams) ? { pet: a.pet, grams: a.grams } : null;
+      const saved = (a) => (a && PETS.includes(a.pet) && Number.isFinite(a.grams) ? { pet: a.pet, grams: a.grams } : null);
+      applied = saved(data.applied);
+      stale = saved(data.stale);
     },
   };
 })();

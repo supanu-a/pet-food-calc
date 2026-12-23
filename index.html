@@ -54,6 +54,11 @@
               </span>
             </label>
 
+            <div class="stale-note" id="staleNote" role="status" hidden>
+              <p id="staleText"></p>
+              <button type="button" id="staleClose">✕</button>
+            </div>
+
             <label class="trow" for="keepDays">
               <span class="tlbl" data-i18n="keep.short">개봉 후 소진기한</span>
               <span class="tval-wrap">
@@ -196,6 +201,7 @@
                     <div id="careStageRow" hidden>
                       <span class="field-label" data-care="stageLabel"></span>
                       <div class="chips" role="group" id="feedStage"><button type="button" class="chip" data-value="growth" aria-pressed="false" data-care="stage.growth"></button><button type="button" class="chip" data-value="adult" aria-pressed="false" data-care="stage.adult"></button><button type="button" class="chip" data-value="senior" aria-pressed="false" data-care="stage.senior"></button><button type="button" class="chip" data-value="unknown" aria-pressed="false" data-care="stage.unknown"></button></div>
+                      <p class="feed-small" id="careStageHint"></p>
                     </div>
                     <div id="careHealthRow" hidden>
                       <span class="field-label" data-care="healthLabel"></span>
