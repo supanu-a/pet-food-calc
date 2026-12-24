@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>사료 100g당 실제 가격 계산 — 대용량이 진짜 싼가</title>
+  <meta name="description" content="10kg 70,000원 사료를 3kg만 먹으면 실제 100g당 약 2,333원입니다. 표시 단가와 실제 단가가 갈리는 이유와 계산식, 대용량이 유리해지는 조건을 보여 줍니다.">
+  <link rel="canonical" href="https://pet-food-calc-18c.pages.dev/per-gram/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="사료·간식 계산기">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="사료 100g당 실제 가격 계산 — 대용량이 진짜 싼가">
+  <meta property="og:description" content="10kg 70,000원 사료를 3kg만 먹으면 실제 100g당 약 2,333원입니다. 표시 단가와 실제 단가가 갈리는 이유와 계산식, 대용량이 유리해지는 조건을 보여 줍니다.">
+  <meta property="og:url" content="https://pet-food-calc-18c.pages.dev/per-gram/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="사료 100g당 실제 가격 계산 — 대용량이 진짜 싼가">
+  <meta name="twitter:description" content="10kg 70,000원 사료를 3kg만 먹으면 실제 100g당 약 2,333원입니다. 표시 단가와 실제 단가가 갈리는 이유와 계산식, 대용량이 유리해지는 조건을 보여 줍니다.">
+  <meta name="theme-color" content="#2E4A2E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232E4A2E'/%3E%3Cg fill='%23FAF6EC'%3E%3Ccircle cx='19' cy='23' r='5.4'/%3E%3Ccircle cx='28' cy='16' r='5.8'/%3E%3Ccircle cx='38' cy='16' r='5.8'/%3E%3Ccircle cx='47' cy='23' r='5.4'/%3E%3Cpath d='M32 28c-6.6 0-13 7-13 13 0 4.4 3.6 6.8 7.4 6.8 2.4 0 3.6-1 5.6-1s3.2 1 5.6 1c3.8 0 7.4-2.4 7.4-6.8 0-6-6.4-13-13-13z'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='9' fill='%23E8843C'/%3E%3C/svg%3E">
+  <style>
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/DMSans-400-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/DMSans-500-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/DMSans-600-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/DMSans-700-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-weight: 45 920; font-display: swap; src: url('../fonts/PretendardVariable.woff2') format('woff2-variations'); }
+
+    :root {
+      --canvas: #e7ddc8; --frame: #faf6ec; --card: #f4ede0; --tile: #faf6ec;
+      --ink: #1f2a1e; --ink-2: #3e4a3a; --kale: #2e4a2e; --kale-deep: #263f26;
+      --moss: #5c7a52; --moss-soft: #6c8a61; --carrot: #e8843c;
+      --line: #ddd2be; --line-soft: #e9e0cf; --radius: 16px;
+      --font: 'DM Sans', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+        'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--frame); color: var(--ink);
+      font-family: var(--font); font-size: 16px; line-height: 1.55; word-break: keep-all;
+      overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; font-feature-settings: 'tnum' 1;
+    }
+    h1, h2, h3, p, ul, ol, dl, dd, dt, figure { margin: 0; }
+    a { color: var(--kale); text-underline-offset: 2px; }
+    a:focus-visible { outline: 2px solid var(--carrot); outline-offset: 2px; }
+    .skip {
+      position: absolute; left: -999px; top: 0; padding: 10px 14px; background: var(--kale);
+      color: var(--frame); border-radius: 0 0 12px 0; font-size: 13px; font-weight: 700;
+      text-decoration: none; z-index: 20;
+    }
+    .skip:focus { left: 0; }
+    .app-frame {
+      width: 100%; max-width: 470px; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+      padding: 16px 20px 28px; display: flex; flex-direction: column; background: var(--frame);
+    }
+    .app-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30px; margin-bottom: 8px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; text-decoration: none; color: var(--kale); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--carrot); }
+    .back-link {
+      flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px;
+      border-radius: 999px; border: 1px solid var(--line-soft); background: var(--tile);
+      color: var(--moss); font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap;
+    }
+    .crumbs { font-size: 11.5px; color: var(--moss-soft); margin: 0 0 12px; }
+    .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .crumbs a { color: inherit; text-decoration: none; }
+    .crumbs li + li::before { content: '›'; margin-right: 4px; color: #b9ad97; }
+    .crumbs [aria-current] { color: var(--moss); font-weight: 600; }
+    main { display: block; }
+    h1 { font-size: 25px; line-height: 1.3; letter-spacing: -0.025em; font-weight: 700; color: var(--kale-deep); margin: 0 0 10px; text-decoration: none; border: 0; }
+    h2 { font-size: 17px; line-height: 1.35; letter-spacing: -0.015em; font-weight: 700; color: var(--kale-deep); margin: 22px 0 8px; text-decoration: none; border: 0; }
+    h3 { font-size: 14.5px; line-height: 1.4; font-weight: 700; color: var(--ink); margin: 0 0 4px; text-decoration: none; border: 0; }
+    .lede { font-size: 15px; line-height: 1.6; background: var(--tile); border: 1px solid var(--line-soft); border-radius: 16px; padding: 13px 14px; margin: 0 0 6px; }
+    .card { background: var(--card); border: 1px solid var(--line-soft); border-radius: 16px; padding: 14px; margin: 0 0 12px; }
+    .card p:last-child { margin-bottom: 0; }
+    p { margin: 0 0 10px; font-size: 14px; line-height: 1.65; }
+    .small { font-size: 12px; line-height: 1.55; color: var(--moss); }
+    .steps { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.65; }
+    .steps li { margin: 0 0 6px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--tile); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.45; }
+    .table-wrap.wide table { min-width: var(--tw, 560px); }
+    th, td { padding: 8px 9px; text-align: left; vertical-align: top; border-bottom: 1px dashed var(--line-soft); }
+    th { background: #efe6d4; color: var(--kale); font-weight: 700; white-space: normal; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: 0; }
+    th.num { white-space: normal; font-variant-numeric: tabular-nums; }
+    td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .en { display: block; font-size: 11px; color: var(--moss-soft); font-weight: 500; }
+    .cta {
+      display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 16px 0 4px;
+      padding: 0 16px; border-radius: 14px; background: var(--kale); color: #f7f2e6;
+      text-decoration: none; font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .cta:hover { background: var(--kale-deep); }
+    .qa { background: var(--tile); border: 1px solid var(--line-soft); border-radius: 14px; padding: 12px 13px; margin: 0 0 8px; }
+    .qa p { font-size: 13px; line-height: 1.6; margin: 0; color: var(--ink-2); }
+    .related { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+    .related a {
+      display: inline-flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line-soft); color: var(--kale);
+      font-size: 12.5px; font-weight: 600; text-decoration: none;
+    }
+    .disclaimer { font-size: 11.5px; line-height: 1.6; color: var(--moss); margin: 20px 0 0; padding: 0 2px; }
+    .disclaimer p { margin: 0 0 4px; font-size: 11.5px; line-height: 1.6; }
+    .site-footer { flex: none; margin-top: 12px; padding: 6px 0 calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .legal-links { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 2px; }
+    .link-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; font-size: 11.5px; font-weight: 600; color: #7a8e71; text-decoration: underline; text-decoration-color: #cfc4b0; text-underline-offset: 2px; }
+    .legal-links .sep { color: #cfc4b0; font-size: 9px; }
+    @media (min-width: 720px) {
+      body { background: var(--canvas); background-image: none; }
+      .app-frame { max-width: 720px; margin: 24px auto; min-height: 0; border-radius: 24px; box-shadow: 0 18px 44px rgba(46, 74, 46, 0.16); padding: 30px 34px 32px; }
+      h1 { font-size: 30px; }
+    }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "계산기 1·2·3·4",
+      "item": "https://tools-123.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "사료·간식 계산기",
+      "item": "https://pet-food-calc-18c.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "사료 100g당 실제 가격",
+      "item": "https://pet-food-calc-18c.pages.dev/per-gram/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "대용량 사료, 진짜 싼가요?",
+  "description": "10kg 70,000원 사료를 3kg만 먹으면 실제 100g당 약 2,333원입니다. 표시 단가와 실제 단가가 갈리는 이유와 계산식, 대용량이 유리해지는 조건을 보여 줍니다.",
+  "inLanguage": "ko",
+  "datePublished": "2026-12-24",
+  "dateModified": "2026-12-24",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://pet-food-calc-18c.pages.dev/per-gram/"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "표시 100g당과 실제 100g당은 뭐가 다른가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "표시 100g당은 가격을 봉지 용량으로 나눈 값입니다. 실제 100g당은 기한 안에 실제로 먹는 양(용량과 하루 급여량 × 유효일수 중 작은 쪽)으로 나눈 값이라, 남는 양이 있으면 표시 단가보다 높아집니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "남는 양은 어떻게 계산되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "유효일수는 개봉 후 권장 소비기한과 포장 유통기한까지 남은 일수 중 짧은 쪽입니다. 하루 급여량 × 유효일수가 봉지 용량보다 작으면 그 차이를 남는 양으로 표시합니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "대용량이 g당 싸면 항상 유리한가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "아니요. 기한 안에 다 먹지 못하면 남는 양이 비용에 그대로 들어갑니다. 하루 100g·30일 조건에서는 10kg 70,000원(표시 700원)의 실제 100g당이 2,333원으로 2kg 20,000원(1,000원)보다 높아집니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "간식·습식도 비교되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "네. 하루 급여량·용량·가격을 넣으면 건사료, 습식 캔, 간식·트릿을 같은 식으로 A/B 비교합니다. 화면의 종류별 프리셋에 건사료(강아지·고양이), 간식·트릿, 습식 캔이 있습니다."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+  <div class="app-frame">
+    <header class="app-head">
+      <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">사료·간식 계산기</span></a>
+      <a class="back-link" href="/">← 계산기로</a>
+    </header>
+    <nav class="crumbs" aria-label="현재 위치"><ol><li><a href="https://tools-123.pages.dev/">계산기 1·2·3·4</a></li><li><a href="/">사료·간식 계산기</a></li><li aria-current="page">사료 100g당 실제 가격</li></ol></nav>
+    <main id="main">
+      <h1>대용량 사료, 진짜 싼가요?</h1>
+      <p class="lede">화면 기본값(하루 150g·45일, A 12kg 89,000원 / B 3kg 32,000원)으로 계산하면 표시 100g당은 A 742원, B 1,067원이지만 실제 100g당은 A 1,319원, B 1,067원입니다. A는 5.25kg이 남아 실제 단가가 252원 더 높습니다.</p>
+<h2>계산식</h2>
+<div class="card"><ol class="steps"><li>표시 100g당 = 가격 ÷ 용량(g) × 100</li><li>유효일수 = min(개봉 후 권장 소비기한, 포장 유통기한까지 남은 일수)</li><li>실제 먹는 양 = min(용량, 하루 급여량 × 유효일수)</li><li>실제 100g당 = 가격 ÷ 실제 먹는 양 × 100</li><li>남는 양 = 용량 − 실제 먹는 양</li><li>하루 식비 = 가격 ÷ 기한 안에 먹는 일수(예상 소진일과 유효일수 중 짧은 쪽)</li></ol><p class="small">예상 소진일 = 용량 ÷ 하루 급여량을 올림한 값입니다.</p></div>
+<h2>예시 A/B: 하루 100g, 개봉 후 30일</h2>
+<div class="table-wrap"><table><thead><tr><th class="num">항목</th><th class="num">A 10kg 70,000원</th><th class="num">B 2kg 20,000원</th></tr></thead><tbody><tr><td class="num">표시 100g당</td><td class="num">700원</td><td class="num">1,000원</td></tr><tr><td class="num">예상 소진일</td><td class="num">100일</td><td class="num">20일</td></tr><tr><td class="num">기한 안에 먹는 양</td><td class="num">3,000g</td><td class="num">2,000g</td></tr><tr><td class="num">남는 양</td><td class="num">7,000g</td><td class="num">0g (기한 내 완식)</td></tr><tr><td class="num">실제 100g당</td><td class="num">2,333원</td><td class="num">1,000원</td></tr><tr><td class="num">하루 식비</td><td class="num">2,333원</td><td class="num">1,000원</td></tr></tbody></table></div>
+<div class="card"><p>A는 하루 100g씩 30일이면 3,000g만 먹게 되어 7kg이 남습니다. 표시 단가 700원 대신 실제 2,333원이 이 사료의 100g당 실제 가격입니다.</p></div>
+<h2>화면 기본값으로 계산하면</h2>
+<div class="table-wrap"><table><thead><tr><th class="num">항목</th><th class="num">A 12kg 89,000원</th><th class="num">B 3kg 32,000원</th></tr></thead><tbody><tr><td class="num">표시 100g당</td><td class="num">742원</td><td class="num">1,067원</td></tr><tr><td class="num">예상 소진일</td><td class="num">80일 (45일 초과)</td><td class="num">20일</td></tr><tr><td class="num">남는 양</td><td class="num">5.25kg</td><td class="num">0g (기한 내 완식)</td></tr><tr><td class="num">실제 100g당</td><td class="num">1,319원</td><td class="num">1,067원</td></tr><tr><td class="num">하루 식비</td><td class="num">1,978원</td><td class="num">1,600원</td></tr></tbody></table></div>
+<div class="card"><p class="small">화면을 열면 들어 있는 기본값(하루 150g·개봉 후 45일) 그대로입니다. 표시 단가는 A가 325원 낮지만, A는 5.25kg이 남아 실제 100g당은 B보다 252원 높습니다.</p></div>
+<h2>대용량이 유리해지는 조건: 하루 150g, 45일(6,750g)</h2>
+<div class="table-wrap"><table><thead><tr><th class="num">사료</th><th class="num">표시 100g당</th><th class="num">실제 100g당</th><th>비교</th></tr></thead><tbody><tr><td class="num">10kg 60,000원</td><td class="num">600원</td><td class="num">889원</td><td>2kg 20,000원(1,000원)보다 낮음</td></tr><tr><td class="num">10kg 70,000원</td><td class="num">700원</td><td class="num">1,037원</td><td>2kg 20,000원(1,000원)보다 높음</td></tr></tbody></table></div>
+<div class="card"><p class="small">기한 안에 다 먹으면 남는 양이 0이 되어 표시 단가가 실제 단가와 같아집니다. 하루 급여량이 많거나 소비기한이 길면 대용량이 유리해집니다.</p></div>
+      <a class="cta" href="/">내 사료 A/B로 실제 100g당 계산하기 →</a>
+<section class="faq" aria-labelledby="faqTitle">
+  <h2 id="faqTitle">자주 묻는 질문</h2>
+  <div class="qa"><h3>표시 100g당과 실제 100g당은 뭐가 다른가요?</h3><p>표시 100g당은 가격을 봉지 용량으로 나눈 값입니다. 실제 100g당은 기한 안에 실제로 먹는 양(용량과 하루 급여량 × 유효일수 중 작은 쪽)으로 나눈 값이라, 남는 양이 있으면 표시 단가보다 높아집니다.</p></div>
+  <div class="qa"><h3>남는 양은 어떻게 계산되나요?</h3><p>유효일수는 개봉 후 권장 소비기한과 포장 유통기한까지 남은 일수 중 짧은 쪽입니다. 하루 급여량 × 유효일수가 봉지 용량보다 작으면 그 차이를 남는 양으로 표시합니다.</p></div>
+  <div class="qa"><h3>대용량이 g당 싸면 항상 유리한가요?</h3><p>아니요. 기한 안에 다 먹지 못하면 남는 양이 비용에 그대로 들어갑니다. 하루 100g·30일 조건에서는 10kg 70,000원(표시 700원)의 실제 100g당이 2,333원으로 2kg 20,000원(1,000원)보다 높아집니다.</p></div>
+  <div class="qa"><h3>간식·습식도 비교되나요?</h3><p>네. 하루 급여량·용량·가격을 넣으면 건사료, 습식 캔, 간식·트릿을 같은 식으로 A/B 비교합니다. 화면의 종류별 프리셋에 건사료(강아지·고양이), 간식·트릿, 습식 캔이 있습니다.</p></div>
+</section>
+<nav class="related" aria-label="관련 페이지"><a href="/opened/">개봉 후 기한</a><a href="/dog/">강아지 급여량</a><a href="/cat/">고양이 급여량</a><a href="/storage/">보관과 계량</a><a href="/faq/">FAQ</a></nav>
+      
+        <div class="disclaimer">
+          <p>단순 참고용 계산입니다. 보관 기한·급여량은 제품 표시와 수의사 안내를 기준으로 합니다.</p>
+          <p>나이·건강 가이드는 참고용 정보이며 수의사 검수를 받지 않았습니다.</p>
+          <p>비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다.</p>
+          <p>기준일 2026-12-24 · 품종 참고 범위 2026-12-23 확인</p>
+        </div>
+      
+    </main>
+      <footer class="site-footer">
+        <nav class="legal-links" aria-label="법적 고지">
+          <a class="link-btn" href="/">계산기로 돌아가기</a>
+          <span class="sep" aria-hidden="true">·</span>
+          <a class="link-btn" href="https://tools-123.pages.dev/" target="_blank" rel="noopener noreferrer">다른 계산기 보기 — 계산기 1·2·3·4</a>
+        </nav>
+      </footer>
+  </div>
+</body>
+</html>

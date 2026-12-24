@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>사료 보관과 계량 — 밀폐용기·계량컵·주방저울 고르기</title>
+  <meta name="description" content="개봉 후 산패를 줄이는 사료 보관 방법과, 급여량을 g으로 맞추는 계량컵·주방저울 고르는 기준을 정리합니다. 제품 링크 없이 기준만 다룹니다.">
+  <link rel="canonical" href="https://pet-food-calc-18c.pages.dev/storage/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="사료·간식 계산기">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="사료 보관과 계량 — 밀폐용기·계량컵·주방저울 고르기">
+  <meta property="og:description" content="개봉 후 산패를 줄이는 사료 보관 방법과, 급여량을 g으로 맞추는 계량컵·주방저울 고르는 기준을 정리합니다. 제품 링크 없이 기준만 다룹니다.">
+  <meta property="og:url" content="https://pet-food-calc-18c.pages.dev/storage/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="사료 보관과 계량 — 밀폐용기·계량컵·주방저울 고르기">
+  <meta name="twitter:description" content="개봉 후 산패를 줄이는 사료 보관 방법과, 급여량을 g으로 맞추는 계량컵·주방저울 고르는 기준을 정리합니다. 제품 링크 없이 기준만 다룹니다.">
+  <meta name="theme-color" content="#2E4A2E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232E4A2E'/%3E%3Cg fill='%23FAF6EC'%3E%3Ccircle cx='19' cy='23' r='5.4'/%3E%3Ccircle cx='28' cy='16' r='5.8'/%3E%3Ccircle cx='38' cy='16' r='5.8'/%3E%3Ccircle cx='47' cy='23' r='5.4'/%3E%3Cpath d='M32 28c-6.6 0-13 7-13 13 0 4.4 3.6 6.8 7.4 6.8 2.4 0 3.6-1 5.6-1s3.2 1 5.6 1c3.8 0 7.4-2.4 7.4-6.8 0-6-6.4-13-13-13z'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='9' fill='%23E8843C'/%3E%3C/svg%3E">
+  <style>
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/DMSans-400-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/DMSans-500-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/DMSans-600-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/DMSans-700-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-weight: 45 920; font-display: swap; src: url('../fonts/PretendardVariable.woff2') format('woff2-variations'); }
+
+    :root {
+      --canvas: #e7ddc8; --frame: #faf6ec; --card: #f4ede0; --tile: #faf6ec;
+      --ink: #1f2a1e; --ink-2: #3e4a3a; --kale: #2e4a2e; --kale-deep: #263f26;
+      --moss: #5c7a52; --moss-soft: #6c8a61; --carrot: #e8843c;
+      --line: #ddd2be; --line-soft: #e9e0cf; --radius: 16px;
+      --font: 'DM Sans', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+        'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--frame); color: var(--ink);
+      font-family: var(--font); font-size: 16px; line-height: 1.55; word-break: keep-all;
+      overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; font-feature-settings: 'tnum' 1;
+    }
+    h1, h2, h3, p, ul, ol, dl, dd, dt, figure { margin: 0; }
+    a { color: var(--kale); text-underline-offset: 2px; }
+    a:focus-visible { outline: 2px solid var(--carrot); outline-offset: 2px; }
+    .skip {
+      position: absolute; left: -999px; top: 0; padding: 10px 14px; background: var(--kale);
+      color: var(--frame); border-radius: 0 0 12px 0; font-size: 13px; font-weight: 700;
+      text-decoration: none; z-index: 20;
+    }
+    .skip:focus { left: 0; }
+    .app-frame {
+      width: 100%; max-width: 470px; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+      padding: 16px 20px 28px; display: flex; flex-direction: column; background: var(--frame);
+    }
+    .app-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30px; margin-bottom: 8px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; text-decoration: none; color: var(--kale); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--carrot); }
+    .back-link {
+      flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px;
+      border-radius: 999px; border: 1px solid var(--line-soft); background: var(--tile);
+      color: var(--moss); font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap;
+    }
+    .crumbs { font-size: 11.5px; color: var(--moss-soft); margin: 0 0 12px; }
+    .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .crumbs a { color: inherit; text-decoration: none; }
+    .crumbs li + li::before { content: '›'; margin-right: 4px; color: #b9ad97; }
+    .crumbs [aria-current] { color: var(--moss); font-weight: 600; }
+    main { display: block; }
+    h1 { font-size: 25px; line-height: 1.3; letter-spacing: -0.025em; font-weight: 700; color: var(--kale-deep); margin: 0 0 10px; text-decoration: none; border: 0; }
+    h2 { font-size: 17px; line-height: 1.35; letter-spacing: -0.015em; font-weight: 700; color: var(--kale-deep); margin: 22px 0 8px; text-decoration: none; border: 0; }
+    h3 { font-size: 14.5px; line-height: 1.4; font-weight: 700; color: var(--ink); margin: 0 0 4px; text-decoration: none; border: 0; }
+    .lede { font-size: 15px; line-height: 1.6; background: var(--tile); border: 1px solid var(--line-soft); border-radius: 16px; padding: 13px 14px; margin: 0 0 6px; }
+    .card { background: var(--card); border: 1px solid var(--line-soft); border-radius: 16px; padding: 14px; margin: 0 0 12px; }
+    .card p:last-child { margin-bottom: 0; }
+    p { margin: 0 0 10px; font-size: 14px; line-height: 1.65; }
+    .small { font-size: 12px; line-height: 1.55; color: var(--moss); }
+    .steps { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.65; }
+    .steps li { margin: 0 0 6px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--tile); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.45; }
+    .table-wrap.wide table { min-width: var(--tw, 560px); }
+    th, td { padding: 8px 9px; text-align: left; vertical-align: top; border-bottom: 1px dashed var(--line-soft); }
+    th { background: #efe6d4; color: var(--kale); font-weight: 700; white-space: normal; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: 0; }
+    th.num { white-space: normal; font-variant-numeric: tabular-nums; }
+    td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .en { display: block; font-size: 11px; color: var(--moss-soft); font-weight: 500; }
+    .cta {
+      display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 16px 0 4px;
+      padding: 0 16px; border-radius: 14px; background: var(--kale); color: #f7f2e6;
+      text-decoration: none; font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .cta:hover { background: var(--kale-deep); }
+    .qa { background: var(--tile); border: 1px solid var(--line-soft); border-radius: 14px; padding: 12px 13px; margin: 0 0 8px; }
+    .qa p { font-size: 13px; line-height: 1.6; margin: 0; color: var(--ink-2); }
+    .related { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+    .related a {
+      display: inline-flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line-soft); color: var(--kale);
+      font-size: 12.5px; font-weight: 600; text-decoration: none;
+    }
+    .disclaimer { font-size: 11.5px; line-height: 1.6; color: var(--moss); margin: 20px 0 0; padding: 0 2px; }
+    .disclaimer p { margin: 0 0 4px; font-size: 11.5px; line-height: 1.6; }
+    .site-footer { flex: none; margin-top: 12px; padding: 6px 0 calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .legal-links { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 2px; }
+    .link-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; font-size: 11.5px; font-weight: 600; color: #7a8e71; text-decoration: underline; text-decoration-color: #cfc4b0; text-underline-offset: 2px; }
+    .legal-links .sep { color: #cfc4b0; font-size: 9px; }
+    @media (min-width: 720px) {
+      body { background: var(--canvas); background-image: none; }
+      .app-frame { max-width: 720px; margin: 24px auto; min-height: 0; border-radius: 24px; box-shadow: 0 18px 44px rgba(46, 74, 46, 0.16); padding: 30px 34px 32px; }
+      h1 { font-size: 30px; }
+    }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "계산기 1·2·3·4",
+      "item": "https://tools-123.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "사료·간식 계산기",
+      "item": "https://pet-food-calc-18c.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "사료 보관과 계량",
+      "item": "https://pet-food-calc-18c.pages.dev/storage/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "사료 보관과 계량, 이렇게 하세요",
+  "description": "개봉 후 산패를 줄이는 사료 보관 방법과, 급여량을 g으로 맞추는 계량컵·주방저울 고르는 기준을 정리합니다. 제품 링크 없이 기준만 다룹니다.",
+  "inLanguage": "ko",
+  "datePublished": "2026-12-24",
+  "dateModified": "2026-12-24",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://pet-food-calc-18c.pages.dev/storage/"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "밀폐용기에 원봉지째 넣어도 되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "네. 원봉지째 넣으면 사료를 쏟지 않고 제조사 표시를 함께 보관할 수 있습니다. 봉지 입구를 접어 밀봉하고 보관통 뚜껑을 완전히 닫으세요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "계량컵 1컵은 몇 g인가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "사료의 입자 크기와 담는 밀도에 따라 달라 한 값으로 정할 수 없습니다. 주방저울로 그 사료 한 컵을 직접 재서 '한 컵 = 몇 g'인지 기록해 쓰세요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "사료를 냉장 보관하면 더 오래 가나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "계산기는 냉장·냉동 보관에 따른 기한 연장을 반영하지 않습니다. 냉장·냉동 여부와 기한은 제조사 표시를 따르세요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "습기 제거제를 넣어도 되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "포장에 표시된 보관 방법을 먼저 따르세요. 습기 제거제는 사료에 직접 닿지 않게 하고, 제품의 용도와 안전 표시가 사료 보관에 맞는지 확인하세요."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+  <div class="app-frame">
+    <header class="app-head">
+      <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">사료·간식 계산기</span></a>
+      <a class="back-link" href="/">← 계산기로</a>
+    </header>
+    <nav class="crumbs" aria-label="현재 위치"><ol><li><a href="https://tools-123.pages.dev/">계산기 1·2·3·4</a></li><li><a href="/">사료·간식 계산기</a></li><li aria-current="page">사료 보관과 계량</li></ol></nav>
+    <main id="main">
+      <h1>사료 보관과 계량, 이렇게 하세요</h1>
+      <p class="lede">개봉한 사료는 용기보다 밀봉·차광·건조가 먼저입니다. 급여량은 컵보다 g으로 재는 게 정확하고, 계량컵 1컵의 g은 사료마다 달라 그 사료로 직접 재서 확인해야 합니다.</p>
+<h2>보관 체크리스트</h2>
+<div class="card"><ul class="steps"><li>원봉지를 밀폐해 공기와 습기를 막습니다. 보관통을 쓸 때도 봉지째 넣으면 사료를 쏟지 않고 제조사 표시를 함께 볼 수 있습니다.</li><li>직사광선과 열원을 피하고 서늘하고 건조한 곳에 둡니다.</li><li>물기 없는 손과 스쿱만 씁니다. 젖은 스쿱은 남은 사료 전체에 습기를 옮깁니다.</li><li>개봉일을 적어 두고, 개봉 후 권장 소비기한을 확인합니다. 기한은 제조사 표시가 우선입니다.</li><li>냉장·냉동 보관 여부는 제조사 표시를 따릅니다.</li></ul><p class="small">개봉 후 기한과 남는 양 계산은 <a href="/opened/">개봉 후 유통기한</a>에서 다룹니다.</p></div>
+<h2>보관통 고르기 기준</h2>
+<div class="table-wrap"><table><thead><tr><th>기준</th><th>확인할 점</th></tr></thead><tbody><tr><td>밀폐</td><td>실리콘 패킹이나 잠금 구조가 있고 뚜껑이 헐겁지 않은지</td></tr><tr><td>차광</td><td>내용물이 보이지 않는 불투명 소재인지</td></tr><tr><td>크기</td><td>원봉지가 들어가고 뚜껑이 완전히 닫히는지</td></tr><tr><td>세척</td><td>분리 세척이 되고 완전히 말릴 수 있는지</td></tr><tr><td>표시</td><td>개봉일을 적을 라벨이나 여유 공간이 있는지</td></tr></tbody></table></div>
+<div class="card"><p class="small">제품을 특정하지 않습니다. 가격과 판매 링크도 넣지 않았습니다.</p></div>
+<h2>계량 기준</h2>
+<div class="card"><ol class="steps"><li>주방저울은 1g 단위로 재고, 용기 무게를 빼거나 영점을 맞춥니다.</li><li>계량컵·스쿱은 사료를 가득 담아 평평하게 깎아 저울로 재서 '한 컵 = 몇 g'인지 기록합니다.</li><li>눌러 담으면 같은 컵도 g이 늘어납니다. 담는 방법을 매번 같게 합니다.</li><li>계산기 결과(g)를 기준으로 컵 수를 맞춥니다. 예: 5kg 중성화 성견·사료 3,500kcal/kg → 하루 94–107g.</li></ol></div>
+<h2>컵 환산 예시 (하루 94–107g)</h2>
+<div class="table-wrap"><table><thead><tr><th class="num">1컵 측정값</th><th class="num">하루 94g</th><th class="num">하루 107g</th></tr></thead><tbody><tr><td class="num">50g</td><td class="num">1.9컵</td><td class="num">2.1컵</td></tr><tr><td class="num">100g</td><td class="num">0.94컵</td><td class="num">1.07컵</td></tr></tbody></table></div>
+<div class="card"><p class="small">컵 측정값은 사료마다 다릅니다. 위 숫자는 예시일 뿐이므로 쓰는 사료로 한 컵을 직접 재서 확인하세요.</p></div>
+<!-- PHASE-3-PARTNER-SLOT(비활성): 승인 후 이 자리에 제휴 블록을 넣는다. 현재 링크·스크립트 0. -->
+      <a class="cta" href="/">내 사료 열량으로 하루 급여량 계산하기 →</a>
+<section class="faq" aria-labelledby="faqTitle">
+  <h2 id="faqTitle">자주 묻는 질문</h2>
+  <div class="qa"><h3>밀폐용기에 원봉지째 넣어도 되나요?</h3><p>네. 원봉지째 넣으면 사료를 쏟지 않고 제조사 표시를 함께 보관할 수 있습니다. 봉지 입구를 접어 밀봉하고 보관통 뚜껑을 완전히 닫으세요.</p></div>
+  <div class="qa"><h3>계량컵 1컵은 몇 g인가요?</h3><p>사료의 입자 크기와 담는 밀도에 따라 달라 한 값으로 정할 수 없습니다. 주방저울로 그 사료 한 컵을 직접 재서 &#x27;한 컵 = 몇 g&#x27;인지 기록해 쓰세요.</p></div>
+  <div class="qa"><h3>사료를 냉장 보관하면 더 오래 가나요?</h3><p>계산기는 냉장·냉동 보관에 따른 기한 연장을 반영하지 않습니다. 냉장·냉동 여부와 기한은 제조사 표시를 따르세요.</p></div>
+  <div class="qa"><h3>습기 제거제를 넣어도 되나요?</h3><p>포장에 표시된 보관 방법을 먼저 따르세요. 습기 제거제는 사료에 직접 닿지 않게 하고, 제품의 용도와 안전 표시가 사료 보관에 맞는지 확인하세요.</p></div>
+</section>
+<nav class="related" aria-label="관련 페이지"><a href="/opened/">개봉 후 유통기한</a><a href="/per-gram/">실제 100g당 가격</a><a href="/faq/">FAQ</a></nav>
+      
+        <div class="disclaimer">
+          <p>단순 참고용 계산입니다. 보관 기한·급여량은 제품 표시와 수의사 안내를 기준으로 합니다.</p>
+          <p>나이·건강 가이드는 참고용 정보이며 수의사 검수를 받지 않았습니다.</p>
+          <p>비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다.</p>
+          <p>기준일 2026-12-24 · 품종 참고 범위 2026-12-23 확인</p>
+        </div>
+      
+    </main>
+      <footer class="site-footer">
+        <nav class="legal-links" aria-label="법적 고지">
+          <a class="link-btn" href="/">계산기로 돌아가기</a>
+          <span class="sep" aria-hidden="true">·</span>
+          <a class="link-btn" href="https://tools-123.pages.dev/" target="_blank" rel="noopener noreferrer">다른 계산기 보기 — 계산기 1·2·3·4</a>
+        </nav>
+      </footer>
+  </div>
+</body>
+</html>

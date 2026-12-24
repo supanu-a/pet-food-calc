@@ -80,3 +80,11 @@
 - `404.html`(없는 주소 안내, noindex)과 `privacy.html`(개인정보처리방침, 코드에서 확인한 브라우저 저장값·외부 요청만 기재, 문의는 GitHub Issues), `og-image.png`(1200×630 공유 이미지)와 `og:image` 태그, 첫 페이지 `<link rel="privacy-policy">` 추가.
 - 계산 로직·기존 화면 문구는 그대로. 서비스 워커 캐시 이름은 올리지 않음(첫 페이지는 네트워크 우선이라 바로 반영).
 - `ops/predeploy.json`의 `optional`을 비워 404·privacy·og:image를 필수 점검으로 올림.
+
+## 2026-12-25 SEO Phase 1 서브페이지 7장 · GSC 인증 파일(2026-12-25 아침 GitHub 동기화)
+- 라이브에 먼저 올라간(2026-12-25 00:05 KST Cloudflare Pages 직접 업로드 `948eed15`) `/dog/` `/cat/` `/per-gram/` `/opened/` `/breeds/` `/storage/` `/faq/` 7장과 `sitemap.xml`(8 URL, `lastmod` 2026-12-24)을 `main`·`gh-pages`에 같은 byte로 커밋했다. 화면 문구·계산 로직·서비스 워커 캐시(`pet-food-calc-v5-3`)는 바꾸지 않음.
+- `google958add09e59c6094.html`(53B) + 같은 내용 `google958add09e59c6094.txt` + `_redirects`(GSC `.html` 주소만 `.txt`로 200 프록시 — Pages 기본 308 회피) + `_headers` 1항목 추가. Google Search Console `https://pet-food-calc-18c.pages.dev/` 속성 HTML 파일 인증·`sitemap.xml` 제출용.
+- 서브페이지 7장은 공유 이미지가 없다(`twitter:card` summary) → `ops/predeploy.json` `optional`에 `og:image`를 되돌려 이 항목만 경고로 둔다. 첫 페이지 `og:image`는 `tests/verify.py` ㊸에서 확인.
+- `tests/verify.py` ㊸: sitemap 기대값을 8 URL·`lastmod 2026-12-24`로 갱신, 7장 200·noindex 없음·`<meta name="robots">` 없음·canonical, GSC 인증 파일 200·본문, `_redirects` 규칙 확인 추가.
+- 상세: `docs/seo-phase1.md`.
+- 검증(2026-12-25 아침): `tests/verify.py`·`ops/predeploy_check.py` 결과는 같은 날 작업 보고 참조.

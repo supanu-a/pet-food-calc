@@ -4,6 +4,6 @@
     "https://pet-food-calc-18c.pages.dev/",
     "https://supanu-a.github.io/pet-food-calc/"
   ],
-  "optional": [],
-  "_note": "2026-12-24 404.html·privacy.html·og:image 추가 후 모든 항목 필수. 새 항목을 일시적으로 경고로만 두려면 optional에 이름을 넣는다."
+  "optional": ["og:image"],
+  "_note": "2026-12-24 404.html·privacy.html·og:image 추가 후 모든 항목 필수. 2026-12-25 SEO Phase 1 서브페이지 7장(/dog/ /cat/ /per-gram/ /opened/ /breeds/ /storage/ /faq/)은 공유 이미지 없이 twitter:card summary만 두어 og:image 메타가 없으므로 og:image만 경고로 표시한다. 첫 페이지 og:image는 tests/verify.py ㊸에서 확인. 서브페이지에 og:image를 넣으면 optional에서 빼면 된다."
 }

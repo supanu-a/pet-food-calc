@@ -3307,6 +3307,10 @@ def v51_notes(browser, c, shots):
 # ㊸ v5.2 대표 주소 · 허브 링크
 # ---------------------------------------------------------------------------
 CANONICAL = 'https://pet-food-calc-18c.pages.dev/'
+# 2026-12-24 SEO Phase 1 서브페이지 7장 + Google Search Console 소유권 인증 파일
+SEO_SUBPAGES = ['dog', 'cat', 'per-gram', 'opened', 'breeds', 'storage', 'faq']
+GSC_FILE = 'google958add09e59c6094.html'
+GSC_BODY = 'google-site-verification: google958add09e59c6094.html'
 
 
 def v52_canonical_hub(browser, c, shots):
@@ -3326,7 +3330,21 @@ def v52_canonical_hub(browser, c, shots):
         import xml.etree.ElementTree as ET
         ns = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
         tree = ET.fromstring(sitemap.body())
-        c.eq('sitemap URL', [(u.findtext(ns + 'loc'), u.findtext(ns + 'lastmod')) for u in tree.findall(ns + 'url')], [(CANONICAL, '2026-12-23')])
+        c.eq('sitemap URL', [(u.findtext(ns + 'loc'), u.findtext(ns + 'lastmod')) for u in tree.findall(ns + 'url')],
+             [(CANONICAL, '2026-12-24')] + [(CANONICAL + s + '/', '2026-12-24') for s in SEO_SUBPAGES])
+        c.eq('og:image', attr('meta[property="og:image"]', 'content'), [CANONICAL + 'og-image.png'])
+        red = (SITE_DIR / '_redirects').read_text(encoding='utf-8')
+        c.contains('_redirects: GSC 인증 파일 200 프록시', red, f'/{GSC_FILE} /google958add09e59c6094.txt 200')
+        g = page.request.get(BASE + '/' + GSC_FILE)
+        c.eq('GSC 인증 파일 200', g.status, 200)
+        c.eq('GSC 인증 파일 본문', g.text(), GSC_BODY)
+        for s in SEO_SUBPAGES:
+            r = page.request.get(BASE + f'/{s}/')
+            sub = r.text() if r.status == 200 else ''
+            c.eq(f'/{s}/ 200', r.status, 200)
+            c.check(f'/{s}/ noindex 없음', 'noindex' not in sub, 'noindex')
+            c.eq(f'/{s}/ robots 메타 없음', re.findall(r'<meta name="robots"', sub), [])
+            c.eq(f'/{s}/ canonical', re.findall(r'<link rel="canonical" href="([^"]+)"', sub), [CANONICAL + s + '/'])
         c.eq('허브 href·target·rel', [attr(hub, 'href'), attr(hub, 'target'), attr(hub, 'rel')],
              [['https://tools-123.pages.dev'], ['_blank'], ['noopener noreferrer']])
         for lang, label in [('ko', '다른 계산기 보기'), ('en', 'More tools'), ('ja', '他の計算ツール')]:

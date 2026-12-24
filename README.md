@@ -58,12 +58,16 @@
 | `health-guides.js` | 생애주기·건강 상태 가이드 데이터(문구 키, 근거 `sourceIds`) |
 | `care-ui.js` | 접이식 나이·건강 가이드와 체크리스트 렌더링(체크 상태 저장 안 함) |
 | `sw.js` | 서비스 워커 — `pet-food-calc-v5-3` 캐시에 앱 셸·i18n·폰트·아이콘 사전 캐시, 페이지 이동은 네트워크 우선 |
-| `robots.txt` · `sitemap.xml` | 검색 로봇 안내, 대표 주소 1건 |
+| `robots.txt` · `sitemap.xml` | 검색 로봇 안내, 대표 주소 8건(본체 + 서브페이지 7) |
+| `dog/` · `cat/` · `per-gram/` · `opened/` · `breeds/` · `storage/` · `faq/` | SEO 서브페이지 7장(`index.html` — 자체 완결형, 인라인 CSS·JSON-LD). 2026-12-24 Phase 1, canonical은 각자 주소 |
+| `google958add09e59c6094.html` · `google958add09e59c6094.txt` | Google Search Console HTML 파일 소유권 인증(53B). `.txt`는 Cloudflare Pages 200 프록시용 사본 |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 무시됨) |
+| `_redirects` | Cloudflare Pages 리다이렉트 — GSC 인증 `.html` 주소만 `.txt`로 200 프록시(308 회피) |
 | `tests/verify.py` | 자동 검증 46개 그룹 (Playwright, Python) |
 | `tests/health-logic-test.js` | 건강 잠금·전환·가이드 출처 순수 로직 테스트 (Node, 의존성 없음) |
 | `tests/last-run.json` | 마지막 테스트 실행 리포트 (테스트가 생성) |
 | `docs/audit-2026-12-24.md` | 건강·영양·시니어 문구 IRIS/AAFCO/WSAVA 출처 매칭표와 보완 제안 |
+| `docs/seo-phase1.md` | SEO Phase 1 서브페이지 7장 — 슬러그·title·JSON-LD·숫자 대조 근거 요약 |
 | `README.md` | 이 문서 |
 
 ## 로컬 실행

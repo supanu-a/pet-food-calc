@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>사료·간식 계산기 자주 묻는 질문 — 급여량·보관·단가</title>
+  <meta name="description" content="급여량 정하는 법, 개봉 후 보관 일수, 대용량이 유리한 조건, 품종 참고 범위, 질환 시 잠금 이유, 계량컵 g 환산을 정리합니다. 기준일 2026-12-24.">
+  <link rel="canonical" href="https://pet-food-calc-18c.pages.dev/faq/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="사료·간식 계산기">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="사료·간식 계산기 자주 묻는 질문 — 급여량·보관·단가">
+  <meta property="og:description" content="급여량 정하는 법, 개봉 후 보관 일수, 대용량이 유리한 조건, 품종 참고 범위, 질환 시 잠금 이유, 계량컵 g 환산을 정리합니다. 기준일 2026-12-24.">
+  <meta property="og:url" content="https://pet-food-calc-18c.pages.dev/faq/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="사료·간식 계산기 자주 묻는 질문 — 급여량·보관·단가">
+  <meta name="twitter:description" content="급여량 정하는 법, 개봉 후 보관 일수, 대용량이 유리한 조건, 품종 참고 범위, 질환 시 잠금 이유, 계량컵 g 환산을 정리합니다. 기준일 2026-12-24.">
+  <meta name="theme-color" content="#2E4A2E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232E4A2E'/%3E%3Cg fill='%23FAF6EC'%3E%3Ccircle cx='19' cy='23' r='5.4'/%3E%3Ccircle cx='28' cy='16' r='5.8'/%3E%3Ccircle cx='38' cy='16' r='5.8'/%3E%3Ccircle cx='47' cy='23' r='5.4'/%3E%3Cpath d='M32 28c-6.6 0-13 7-13 13 0 4.4 3.6 6.8 7.4 6.8 2.4 0 3.6-1 5.6-1s3.2 1 5.6 1c3.8 0 7.4-2.4 7.4-6.8 0-6-6.4-13-13-13z'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='9' fill='%23E8843C'/%3E%3C/svg%3E">
+  <style>
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/DMSans-400-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/DMSans-500-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/DMSans-600-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/DMSans-700-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-weight: 45 920; font-display: swap; src: url('../fonts/PretendardVariable.woff2') format('woff2-variations'); }
+
+    :root {
+      --canvas: #e7ddc8; --frame: #faf6ec; --card: #f4ede0; --tile: #faf6ec;
+      --ink: #1f2a1e; --ink-2: #3e4a3a; --kale: #2e4a2e; --kale-deep: #263f26;
+      --moss: #5c7a52; --moss-soft: #6c8a61; --carrot: #e8843c;
+      --line: #ddd2be; --line-soft: #e9e0cf; --radius: 16px;
+      --font: 'DM Sans', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+        'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--frame); color: var(--ink);
+      font-family: var(--font); font-size: 16px; line-height: 1.55; word-break: keep-all;
+      overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; font-feature-settings: 'tnum' 1;
+    }
+    h1, h2, h3, p, ul, ol, dl, dd, dt, figure { margin: 0; }
+    a { color: var(--kale); text-underline-offset: 2px; }
+    a:focus-visible { outline: 2px solid var(--carrot); outline-offset: 2px; }
+    .skip {
+      position: absolute; left: -999px; top: 0; padding: 10px 14px; background: var(--kale);
+      color: var(--frame); border-radius: 0 0 12px 0; font-size: 13px; font-weight: 700;
+      text-decoration: none; z-index: 20;
+    }
+    .skip:focus { left: 0; }
+    .app-frame {
+      width: 100%; max-width: 470px; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+      padding: 16px 20px 28px; display: flex; flex-direction: column; background: var(--frame);
+    }
+    .app-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30px; margin-bottom: 8px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; text-decoration: none; color: var(--kale); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--carrot); }
+    .back-link {
+      flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px;
+      border-radius: 999px; border: 1px solid var(--line-soft); background: var(--tile);
+      color: var(--moss); font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap;
+    }
+    .crumbs { font-size: 11.5px; color: var(--moss-soft); margin: 0 0 12px; }
+    .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .crumbs a { color: inherit; text-decoration: none; }
+    .crumbs li + li::before { content: '›'; margin-right: 4px; color: #b9ad97; }
+    .crumbs [aria-current] { color: var(--moss); font-weight: 600; }
+    main { display: block; }
+    h1 { font-size: 25px; line-height: 1.3; letter-spacing: -0.025em; font-weight: 700; color: var(--kale-deep); margin: 0 0 10px; text-decoration: none; border: 0; }
+    h2 { font-size: 17px; line-height: 1.35; letter-spacing: -0.015em; font-weight: 700; color: var(--kale-deep); margin: 22px 0 8px; text-decoration: none; border: 0; }
+    h3 { font-size: 14.5px; line-height: 1.4; font-weight: 700; color: var(--ink); margin: 0 0 4px; text-decoration: none; border: 0; }
+    .lede { font-size: 15px; line-height: 1.6; background: var(--tile); border: 1px solid var(--line-soft); border-radius: 16px; padding: 13px 14px; margin: 0 0 6px; }
+    .card { background: var(--card); border: 1px solid var(--line-soft); border-radius: 16px; padding: 14px; margin: 0 0 12px; }
+    .card p:last-child { margin-bottom: 0; }
+    p { margin: 0 0 10px; font-size: 14px; line-height: 1.65; }
+    .small { font-size: 12px; line-height: 1.55; color: var(--moss); }
+    .steps { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.65; }
+    .steps li { margin: 0 0 6px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--tile); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.45; }
+    .table-wrap.wide table { min-width: var(--tw, 560px); }
+    th, td { padding: 8px 9px; text-align: left; vertical-align: top; border-bottom: 1px dashed var(--line-soft); }
+    th { background: #efe6d4; color: var(--kale); font-weight: 700; white-space: normal; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: 0; }
+    th.num { white-space: normal; font-variant-numeric: tabular-nums; }
+    td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .en { display: block; font-size: 11px; color: var(--moss-soft); font-weight: 500; }
+    .cta {
+      display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 16px 0 4px;
+      padding: 0 16px; border-radius: 14px; background: var(--kale); color: #f7f2e6;
+      text-decoration: none; font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .cta:hover { background: var(--kale-deep); }
+    .qa { background: var(--tile); border: 1px solid var(--line-soft); border-radius: 14px; padding: 12px 13px; margin: 0 0 8px; }
+    .qa p { font-size: 13px; line-height: 1.6; margin: 0; color: var(--ink-2); }
+    .related { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+    .related a {
+      display: inline-flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line-soft); color: var(--kale);
+      font-size: 12.5px; font-weight: 600; text-decoration: none;
+    }
+    .disclaimer { font-size: 11.5px; line-height: 1.6; color: var(--moss); margin: 20px 0 0; padding: 0 2px; }
+    .disclaimer p { margin: 0 0 4px; font-size: 11.5px; line-height: 1.6; }
+    .site-footer { flex: none; margin-top: 12px; padding: 6px 0 calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .legal-links { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 2px; }
+    .link-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; font-size: 11.5px; font-weight: 600; color: #7a8e71; text-decoration: underline; text-decoration-color: #cfc4b0; text-underline-offset: 2px; }
+    .legal-links .sep { color: #cfc4b0; font-size: 9px; }
+    @media (min-width: 720px) {
+      body { background: var(--canvas); background-image: none; }
+      .app-frame { max-width: 720px; margin: 24px auto; min-height: 0; border-radius: 24px; box-shadow: 0 18px 44px rgba(46, 74, 46, 0.16); padding: 30px 34px 32px; }
+      h1 { font-size: 30px; }
+    }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "계산기 1·2·3·4",
+      "item": "https://tools-123.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "사료·간식 계산기",
+      "item": "https://pet-food-calc-18c.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "자주 묻는 질문",
+      "item": "https://pet-food-calc-18c.pages.dev/faq/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "하루 급여량은 어떻게 정하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "RER(70 × 체중kg^0.75)에 상태 계수를 곱해 MER을 구하고, 여기서 간식 kcal를 뺀 값을 사료 kcal/kg으로 나눕니다. 화면의 '급여량 계산'에서 생애주기와 상태를 고르고 체중·사료 열량을 넣으면 g으로 나오고, '이 값으로 적용'을 누르면 범위의 최솟값이 하루 급여량에 들어갑니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "개봉 후 며칠 안에 먹어야 하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "개봉 후 권장 소비기한과 포장 유통기한까지 남은 일수 중 짧은 쪽이 기준입니다. 계산기 기본값 45일은 예시 입력값이므로 제조사 표시에 맞게 바꾸세요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "대용량이 g당 싸면 항상 유리한가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "아니요. 기한 안에 다 먹지 못하면 남는 양이 비용에 들어갑니다. 하루 100g·30일 조건이면 10kg 70,000원(표시 100g당 700원)의 실제 100g당은 2,333원으로 2kg 20,000원(1,000원)보다 높습니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "품종별 급여량은 어떻게 계산됐나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "품종 참고 체중 범위(AKC·TICA·CFA, breeds.js 확인일 2026-12-23)에 RER·MER 식을 적용한 참고값입니다. 성견·성묘 중성화 계수와 사료 열량 가정(개 3,500kcal/kg, 고양이 3,800kcal/kg)으로 계산했으며, 건강 체중이나 감량 목표가 아닙니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "질환이 있으면 계산되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "신장·심장·당뇨·요로계·소화기·알레르기·관절 등 건강 상태를 고르면 급여량을 자동으로 계산하지 않습니다. 대신 확인할 영양 성분과 수의사 질문 포인트 체크리스트를 보여 줍니다. 나이·건강 가이드는 참고용이며 수의사 검수를 받지 않았습니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "간식·습식도 비교되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "네. 건사료, 습식 캔, 간식·트릿 모두 하루 급여량·용량·가격을 넣어 같은 식으로 A/B 비교합니다. 화면의 종류별 프리셋에 네 가지가 있습니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "계량컵 1컵은 몇 g인가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "사료마다 달라 정해진 값이 없습니다. 주방저울로 그 사료 한 컵을 재서 직접 확인하세요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "kcal/kg은 포장지 어디에 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "제품 포장의 급여 가이드나 성분 보장표 근처에 kcal/kg 또는 ME(대사에너지)로 적혀 있습니다. kcal/100g으로 적혀 있으면 계산기의 사료 열량 단위를 kcal/100g으로 바꿔 넣으세요. 표시가 없으면 제조사에 확인하세요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "입력한 값은 서버로 전송되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "아니요. 계산은 브라우저 안에서만 되고 입력값은 서버로 전송되지 않습니다. 언어·단위 설정과 마지막 입력값만 브라우저 저장소(localStorage)에 저장됩니다."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+  <div class="app-frame">
+    <header class="app-head">
+      <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">사료·간식 계산기</span></a>
+      <a class="back-link" href="/">← 계산기로</a>
+    </header>
+    <nav class="crumbs" aria-label="현재 위치"><ol><li><a href="https://tools-123.pages.dev/">계산기 1·2·3·4</a></li><li><a href="/">사료·간식 계산기</a></li><li aria-current="page">자주 묻는 질문</li></ol></nav>
+    <main id="main">
+      <h1>자주 묻는 질문</h1>
+      <p class="lede">사료·간식 계산기의 급여량·보관·단가에 대해 자주 묻는 질문입니다.</p>
+<p class="small">답은 계산기 코드와 데이터(기준일 2026-12-24)에서 확인한 내용만 담았습니다. 페이지별 자세한 계산은 아래 관련 페이지에서 볼 수 있습니다.</p>
+      <a class="cta" href="/">사료·간식 계산기 열기 →</a>
+<section class="faq" aria-label="자주 묻는 질문">
+  <div class="qa"><h3>하루 급여량은 어떻게 정하나요?</h3><p>RER(70 × 체중kg^0.75)에 상태 계수를 곱해 MER을 구하고, 여기서 간식 kcal를 뺀 값을 사료 kcal/kg으로 나눕니다. 화면의 &#x27;급여량 계산&#x27;에서 생애주기와 상태를 고르고 체중·사료 열량을 넣으면 g으로 나오고, &#x27;이 값으로 적용&#x27;을 누르면 범위의 최솟값이 하루 급여량에 들어갑니다.</p></div>
+  <div class="qa"><h3>개봉 후 며칠 안에 먹어야 하나요?</h3><p>개봉 후 권장 소비기한과 포장 유통기한까지 남은 일수 중 짧은 쪽이 기준입니다. 계산기 기본값 45일은 예시 입력값이므로 제조사 표시에 맞게 바꾸세요.</p></div>
+  <div class="qa"><h3>대용량이 g당 싸면 항상 유리한가요?</h3><p>아니요. 기한 안에 다 먹지 못하면 남는 양이 비용에 들어갑니다. 하루 100g·30일 조건이면 10kg 70,000원(표시 100g당 700원)의 실제 100g당은 2,333원으로 2kg 20,000원(1,000원)보다 높습니다.</p></div>
+  <div class="qa"><h3>품종별 급여량은 어떻게 계산됐나요?</h3><p>품종 참고 체중 범위(AKC·TICA·CFA, breeds.js 확인일 2026-12-23)에 RER·MER 식을 적용한 참고값입니다. 성견·성묘 중성화 계수와 사료 열량 가정(개 3,500kcal/kg, 고양이 3,800kcal/kg)으로 계산했으며, 건강 체중이나 감량 목표가 아닙니다.</p></div>
+  <div class="qa"><h3>질환이 있으면 계산되나요?</h3><p>신장·심장·당뇨·요로계·소화기·알레르기·관절 등 건강 상태를 고르면 급여량을 자동으로 계산하지 않습니다. 대신 확인할 영양 성분과 수의사 질문 포인트 체크리스트를 보여 줍니다. 나이·건강 가이드는 참고용이며 수의사 검수를 받지 않았습니다.</p></div>
+  <div class="qa"><h3>간식·습식도 비교되나요?</h3><p>네. 건사료, 습식 캔, 간식·트릿 모두 하루 급여량·용량·가격을 넣어 같은 식으로 A/B 비교합니다. 화면의 종류별 프리셋에 네 가지가 있습니다.</p></div>
+  <div class="qa"><h3>계량컵 1컵은 몇 g인가요?</h3><p>사료마다 달라 정해진 값이 없습니다. 주방저울로 그 사료 한 컵을 재서 직접 확인하세요.</p></div>
+  <div class="qa"><h3>kcal/kg은 포장지 어디에 있나요?</h3><p>제품 포장의 급여 가이드나 성분 보장표 근처에 kcal/kg 또는 ME(대사에너지)로 적혀 있습니다. kcal/100g으로 적혀 있으면 계산기의 사료 열량 단위를 kcal/100g으로 바꿔 넣으세요. 표시가 없으면 제조사에 확인하세요.</p></div>
+  <div class="qa"><h3>입력한 값은 서버로 전송되나요?</h3><p>아니요. 계산은 브라우저 안에서만 되고 입력값은 서버로 전송되지 않습니다. 언어·단위 설정과 마지막 입력값만 브라우저 저장소(localStorage)에 저장됩니다.</p></div>
+</section>
+<nav class="related" aria-label="관련 페이지"><a href="/dog/">강아지 급여량</a><a href="/cat/">고양이 급여량</a><a href="/per-gram/">실제 100g당 가격</a><a href="/opened/">개봉 후 기한</a><a href="/breeds/">품종별 참고 급여량</a><a href="/storage/">보관과 계량</a><a href="/">계산기 홈</a></nav>
+      
+        <div class="disclaimer">
+          <p>단순 참고용 계산입니다. 보관 기한·급여량은 제품 표시와 수의사 안내를 기준으로 합니다.</p>
+          <p>나이·건강 가이드는 참고용 정보이며 수의사 검수를 받지 않았습니다.</p>
+          <p>비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다.</p>
+          <p>기준일 2026-12-24 · 품종 참고 범위 2026-12-23 확인</p>
+        </div>
+      
+    </main>
+      <footer class="site-footer">
+        <nav class="legal-links" aria-label="법적 고지">
+          <a class="link-btn" href="/">계산기로 돌아가기</a>
+          <span class="sep" aria-hidden="true">·</span>
+          <a class="link-btn" href="https://tools-123.pages.dev/" target="_blank" rel="noopener noreferrer">다른 계산기 보기 — 계산기 1·2·3·4</a>
+        </nav>
+      </footer>
+  </div>
+</body>
+</html>

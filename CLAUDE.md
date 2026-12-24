@@ -35,12 +35,14 @@
 | `ops/predeploy.json` | 대표 주소, 공개 주소, 아직 없는 항목을 '경고'로만 둘 목록(`optional`) |
 | `ops/browser_ok.py` | Playwright·Chromium을 띄울 수 있는지 확인(없으면 브라우저 테스트 건너뜀) |
 
-`optional`에서 항목을 빼면 그때부터 그 항목 실패가 배포를 막는다. 2026-12-24부터 `optional`은 비어 있어 모든 항목이 필수다.
+`optional`에서 항목을 빼면 그때부터 그 항목 실패가 배포를 막는다. 2026-12-24부터 `optional`은 비어 있었고, 2026-12-25 SEO Phase 1 서브페이지 7장(공유 이미지 없는 `summary` 카드)을 넣으면서 `og:image`만 경고로 되돌렸다. 첫 페이지 `og:image`는 `tests/verify.py` ㊸에서 확인한다.
 
 ## 법적·공유 페이지 (2026-12-24 추가)
 - `privacy.html`: 코드에서 확인한 저장값·외부 요청만 적은 개인정보처리방침. **브라우저 저장 키, 외부 요청(분석·글꼴·API), 광고를 추가·변경하면 이 파일을 같은 커밋에서 고치고 시행일을 바꾼다.** 문의처는 GitHub Issues.
 - `404.html`: 없는 주소 안내(`noindex`, 대표 주소로 가는 절대 링크).
 - `og-image.png`(1200×630): 공유 미리보기 이미지.
+- `google958add09e59c6094.html` · `.txt` · `_redirects`: Google Search Console 소유권 인증(계정 단위 같은 파일). `.html` 주소가 200으로 바로 열려야 하므로 지우지 않는다.
+- SEO 서브페이지 7장(`/dog/` 등)은 `docs/seo-phase1.md` 참조.
 - 화면 안 개인정보처리방침 모달(i18n `legal.privacyBody`)과 `privacy.html`의 내용이 어긋나지 않게 함께 고친다. 첫 페이지 머리에 `<link rel="privacy-policy">`.
 
 ## 공통 규칙

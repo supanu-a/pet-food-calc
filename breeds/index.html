@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>품종별 사료 참고 급여량 — 강아지 18종·고양이 13종</title>
+  <meta name="description" content="강아지 18종·고양이 13종의 참고 체중 범위와 RER·MER 기준 하루 급여량 범위를 표로 정리합니다. 출처는 AKC·TICA·CFA, 개체·활동량에 따라 달라집니다.">
+  <link rel="canonical" href="https://pet-food-calc-18c.pages.dev/breeds/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="사료·간식 계산기">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="품종별 사료 참고 급여량 — 강아지 18종·고양이 13종">
+  <meta property="og:description" content="강아지 18종·고양이 13종의 참고 체중 범위와 RER·MER 기준 하루 급여량 범위를 표로 정리합니다. 출처는 AKC·TICA·CFA, 개체·활동량에 따라 달라집니다.">
+  <meta property="og:url" content="https://pet-food-calc-18c.pages.dev/breeds/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="품종별 사료 참고 급여량 — 강아지 18종·고양이 13종">
+  <meta name="twitter:description" content="강아지 18종·고양이 13종의 참고 체중 범위와 RER·MER 기준 하루 급여량 범위를 표로 정리합니다. 출처는 AKC·TICA·CFA, 개체·활동량에 따라 달라집니다.">
+  <meta name="theme-color" content="#2E4A2E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232E4A2E'/%3E%3Cg fill='%23FAF6EC'%3E%3Ccircle cx='19' cy='23' r='5.4'/%3E%3Ccircle cx='28' cy='16' r='5.8'/%3E%3Ccircle cx='38' cy='16' r='5.8'/%3E%3Ccircle cx='47' cy='23' r='5.4'/%3E%3Cpath d='M32 28c-6.6 0-13 7-13 13 0 4.4 3.6 6.8 7.4 6.8 2.4 0 3.6-1 5.6-1s3.2 1 5.6 1c3.8 0 7.4-2.4 7.4-6.8 0-6-6.4-13-13-13z'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='9' fill='%23E8843C'/%3E%3C/svg%3E">
+  <style>
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/DMSans-400-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/DMSans-500-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/DMSans-600-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/DMSans-700-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-weight: 45 920; font-display: swap; src: url('../fonts/PretendardVariable.woff2') format('woff2-variations'); }
+
+    :root {
+      --canvas: #e7ddc8; --frame: #faf6ec; --card: #f4ede0; --tile: #faf6ec;
+      --ink: #1f2a1e; --ink-2: #3e4a3a; --kale: #2e4a2e; --kale-deep: #263f26;
+      --moss: #5c7a52; --moss-soft: #6c8a61; --carrot: #e8843c;
+      --line: #ddd2be; --line-soft: #e9e0cf; --radius: 16px;
+      --font: 'DM Sans', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+        'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--frame); color: var(--ink);
+      font-family: var(--font); font-size: 16px; line-height: 1.55; word-break: keep-all;
+      overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; font-feature-settings: 'tnum' 1;
+    }
+    h1, h2, h3, p, ul, ol, dl, dd, dt, figure { margin: 0; }
+    a { color: var(--kale); text-underline-offset: 2px; }
+    a:focus-visible { outline: 2px solid var(--carrot); outline-offset: 2px; }
+    .skip {
+      position: absolute; left: -999px; top: 0; padding: 10px 14px; background: var(--kale);
+      color: var(--frame); border-radius: 0 0 12px 0; font-size: 13px; font-weight: 700;
+      text-decoration: none; z-index: 20;
+    }
+    .skip:focus { left: 0; }
+    .app-frame {
+      width: 100%; max-width: 470px; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+      padding: 16px 20px 28px; display: flex; flex-direction: column; background: var(--frame);
+    }
+    .app-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30px; margin-bottom: 8px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; text-decoration: none; color: var(--kale); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--carrot); }
+    .back-link {
+      flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px;
+      border-radius: 999px; border: 1px solid var(--line-soft); background: var(--tile);
+      color: var(--moss); font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap;
+    }
+    .crumbs { font-size: 11.5px; color: var(--moss-soft); margin: 0 0 12px; }
+    .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .crumbs a { color: inherit; text-decoration: none; }
+    .crumbs li + li::before { content: '›'; margin-right: 4px; color: #b9ad97; }
+    .crumbs [aria-current] { color: var(--moss); font-weight: 600; }
+    main { display: block; }
+    h1 { font-size: 25px; line-height: 1.3; letter-spacing: -0.025em; font-weight: 700; color: var(--kale-deep); margin: 0 0 10px; text-decoration: none; border: 0; }
+    h2 { font-size: 17px; line-height: 1.35; letter-spacing: -0.015em; font-weight: 700; color: var(--kale-deep); margin: 22px 0 8px; text-decoration: none; border: 0; }
+    h3 { font-size: 14.5px; line-height: 1.4; font-weight: 700; color: var(--ink); margin: 0 0 4px; text-decoration: none; border: 0; }
+    .lede { font-size: 15px; line-height: 1.6; background: var(--tile); border: 1px solid var(--line-soft); border-radius: 16px; padding: 13px 14px; margin: 0 0 6px; }
+    .card { background: var(--card); border: 1px solid var(--line-soft); border-radius: 16px; padding: 14px; margin: 0 0 12px; }
+    .card p:last-child { margin-bottom: 0; }
+    p { margin: 0 0 10px; font-size: 14px; line-height: 1.65; }
+    .small { font-size: 12px; line-height: 1.55; color: var(--moss); }
+    .steps { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.65; }
+    .steps li { margin: 0 0 6px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--tile); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.45; }
+    .table-wrap.wide table { min-width: var(--tw, 560px); }
+    th, td { padding: 8px 9px; text-align: left; vertical-align: top; border-bottom: 1px dashed var(--line-soft); }
+    th { background: #efe6d4; color: var(--kale); font-weight: 700; white-space: normal; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: 0; }
+    th.num { white-space: normal; font-variant-numeric: tabular-nums; }
+    td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .en { display: block; font-size: 11px; color: var(--moss-soft); font-weight: 500; }
+    .cta {
+      display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 16px 0 4px;
+      padding: 0 16px; border-radius: 14px; background: var(--kale); color: #f7f2e6;
+      text-decoration: none; font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .cta:hover { background: var(--kale-deep); }
+    .qa { background: var(--tile); border: 1px solid var(--line-soft); border-radius: 14px; padding: 12px 13px; margin: 0 0 8px; }
+    .qa p { font-size: 13px; line-height: 1.6; margin: 0; color: var(--ink-2); }
+    .related { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+    .related a {
+      display: inline-flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line-soft); color: var(--kale);
+      font-size: 12.5px; font-weight: 600; text-decoration: none;
+    }
+    .disclaimer { font-size: 11.5px; line-height: 1.6; color: var(--moss); margin: 20px 0 0; padding: 0 2px; }
+    .disclaimer p { margin: 0 0 4px; font-size: 11.5px; line-height: 1.6; }
+    .site-footer { flex: none; margin-top: 12px; padding: 6px 0 calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .legal-links { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 2px; }
+    .link-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; font-size: 11.5px; font-weight: 600; color: #7a8e71; text-decoration: underline; text-decoration-color: #cfc4b0; text-underline-offset: 2px; }
+    .legal-links .sep { color: #cfc4b0; font-size: 9px; }
+    @media (min-width: 720px) {
+      body { background: var(--canvas); background-image: none; }
+      .app-frame { max-width: 720px; margin: 24px auto; min-height: 0; border-radius: 24px; box-shadow: 0 18px 44px rgba(46, 74, 46, 0.16); padding: 30px 34px 32px; }
+      h1 { font-size: 30px; }
+    }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "계산기 1·2·3·4",
+      "item": "https://tools-123.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "사료·간식 계산기",
+      "item": "https://pet-food-calc-18c.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "품종별 참고 급여량",
+      "item": "https://pet-food-calc-18c.pages.dev/breeds/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "품종별 참고 급여량",
+  "description": "강아지 18종·고양이 13종의 참고 체중 범위와 RER·MER 기준 하루 급여량 범위를 표로 정리합니다. 출처는 AKC·TICA·CFA, 개체·활동량에 따라 달라집니다.",
+  "inLanguage": "ko",
+  "datePublished": "2026-12-24",
+  "dateModified": "2026-12-24",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://pet-food-calc-18c.pages.dev/breeds/"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+  <div class="app-frame">
+    <header class="app-head">
+      <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">사료·간식 계산기</span></a>
+      <a class="back-link" href="/">← 계산기로</a>
+    </header>
+    <nav class="crumbs" aria-label="현재 위치"><ol><li><a href="https://tools-123.pages.dev/">계산기 1·2·3·4</a></li><li><a href="/">사료·간식 계산기</a></li><li aria-current="page">품종별 참고 급여량</li></ol></nav>
+    <main id="main">
+      <h1>품종별 참고 급여량</h1>
+      <p class="lede">토이 푸들(참고 1.8–2.7kg)은 중성화 성견·사료 3,500kcal/kg 기준 하루 약 44–68g이 참고 범위입니다. 아래 표의 체중은 품종 성견·성묘의 참고 범위이며 건강 체중이나 감량 목표가 아닙니다.</p>
+<h2>표를 읽는 법</h2>
+<div class="card"><ol class="steps"><li>참고 체중 범위는 breeds.js의 AKC(개)·TICA·CFA(고양이) 자료를 kg으로 환산한 값입니다(확인일 2026-12-23).</li><li>RER = 70 × 체중(kg)<sup>0.75</sup> · MER = RER × 계수(개 중성화 성견 1.4–1.6, 고양이 중성화 성묘 1.2–1.4).</li><li>사료 g/일은 사료 열량 가정(개 3,500kcal/kg, 고양이 3,800kcal/kg)과 간식 0kcal 기준 예시입니다. 사료 열량이 다르면 <a href="/dog/">강아지</a>·<a href="/cat/">고양이</a> 계산기에서 바꿔 계산하세요.</li></ol></div>
+<h2>강아지 18종</h2>
+<div class="table-wrap wide" style="--tw:560px"><table><thead><tr><th>품종</th><th class="num">참고 체중(kg)</th><th class="num">RER(kcal)</th><th class="num">MER(kcal, 중성화 1.4–1.6배)</th><th class="num">사료 g/일(3,500kcal/kg)</th></tr></thead><tbody><tr><td>포메라니안</td><td class="num">1.4–3.2</td><td class="num">88–167</td><td class="num">123–266</td><td class="num">35–76</td></tr><tr><td>토이 푸들</td><td class="num">1.8–2.7</td><td class="num">109–148</td><td class="num">153–237</td><td class="num">44–68</td></tr><tr><td>미니어처 푸들</td><td class="num">4.5–6.8</td><td class="num">218–295</td><td class="num">305–472</td><td class="num">87–135</td></tr><tr><td>스탠더드 푸들</td><td class="num">암 18.1–22.7 / 수 27.2–31.8</td><td class="num">615–936</td><td class="num">862–1,498</td><td class="num">246–428</td></tr><tr><td>비숑 프리제</td><td class="num">5.4–8.2</td><td class="num">249–338</td><td class="num">349–541</td><td class="num">100–155</td></tr><tr><td>시추</td><td class="num">4.1–7.3</td><td class="num">201–310</td><td class="num">281–495</td><td class="num">80–141</td></tr><tr><td>말티즈</td><td class="num">3.2 미만</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr><tr><td>치와와</td><td class="num">2.7 이하</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr><tr><td>프렌치 불도그</td><td class="num">12.7 미만</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr><tr><td>퍼그</td><td class="num">6.4–8.2</td><td class="num">280–338</td><td class="num">392–541</td><td class="num">112–155</td></tr><tr><td>닥스훈트 (스탠더드)</td><td class="num">7.3–14.5</td><td class="num">310–521</td><td class="num">433–833</td><td class="num">124–238</td></tr><tr><td>웰시 코기 카디건</td><td class="num">암 11.3–15.4 / 수 13.6–17.2</td><td class="num">433–592</td><td class="num">606–947</td><td class="num">173–271</td></tr><tr><td>보더 콜리</td><td class="num">13.6–24.9</td><td class="num">496–781</td><td class="num">694–1,250</td><td class="num">198–357</td></tr><tr><td>골든 리트리버</td><td class="num">암 24.9–29.5 / 수 29.5–34.0</td><td class="num">781–986</td><td class="num">1,094–1,578</td><td class="num">313–451</td></tr><tr><td>래브라도 리트리버</td><td class="num">암 24.9–31.8 / 수 29.5–36.3</td><td class="num">781–1,035</td><td class="num">1,094–1,656</td><td class="num">313–473</td></tr><tr><td>저먼 셰퍼드</td><td class="num">암 22.7–31.8 / 수 29.5–40.8</td><td class="num">727–1,131</td><td class="num">1,018–1,809</td><td class="num">291–517</td></tr><tr><td>시베리안 허스키</td><td class="num">암 15.9–22.7 / 수 20.4–27.2</td><td class="num">557–834</td><td class="num">779–1,335</td><td class="num">223–381</td></tr><tr><td>그레이트 데인</td><td class="num">암 49.9–63.5 / 수 63.5–79.4</td><td class="num">1,314–1,862</td><td class="num">1,840–2,978</td><td class="num">526–851</td></tr></tbody></table></div>
+<h2>고양이 13종</h2>
+<div class="table-wrap wide" style="--tw:560px"><table><thead><tr><th>품종</th><th class="num">참고 체중(kg)</th><th class="num">RER(kcal)</th><th class="num">MER(kcal, 중성화 1.2–1.4배)</th><th class="num">사료 g/일(3,800kcal/kg)</th></tr></thead><tbody><tr><td>아비시니안</td><td class="num">암 2.7–4.1 / 수 3.2–5.4</td><td class="num">148–249</td><td class="num">178–349</td><td class="num">47–92</td></tr><tr><td>브리티시 쇼트헤어</td><td class="num">4.1–8.2</td><td class="num">201–338</td><td class="num">241–473</td><td class="num">63–125</td></tr><tr><td>스코티시 폴드</td><td class="num">3.2–4.5</td><td class="num">167–218</td><td class="num">200–305</td><td class="num">53–80</td></tr><tr><td>랙돌</td><td class="num">암 4.5–6.8 / 수 6.8–9.1</td><td class="num">218–366</td><td class="num">261–512</td><td class="num">69–135</td></tr><tr><td>데본 렉스</td><td class="num">암 2.3–3.2 / 수 3.2–4.1</td><td class="num">129–201</td><td class="num">155–281</td><td class="num">41–74</td></tr><tr><td>스핑크스</td><td class="num">2.7–5.4</td><td class="num">148–249</td><td class="num">178–349</td><td class="num">47–92</td></tr><tr><td>벵갈</td><td class="num">2.7–6.8</td><td class="num">148–295</td><td class="num">178–413</td><td class="num">47–109</td></tr><tr><td>샴</td><td class="num">2.3–3.6</td><td class="num">129–184</td><td class="num">155–258</td><td class="num">41–68</td></tr><tr><td>오리엔탈 쇼트헤어</td><td class="num">2.3–3.6</td><td class="num">129–184</td><td class="num">155–258</td><td class="num">41–68</td></tr><tr><td>샤르트뢰</td><td class="num">5.4–7.3</td><td class="num">249–310</td><td class="num">299–433</td><td class="num">79–114</td></tr><tr><td>통키니즈</td><td class="num">암 2.7–3.6 / 수 3.6–5.4</td><td class="num">148–249</td><td class="num">178–349</td><td class="num">47–92</td></tr><tr><td>오시캣</td><td class="num">암 3.6–4.5 / 수 4.5–5.4</td><td class="num">184–249</td><td class="num">221–349</td><td class="num">58–92</td></tr><tr><td>아메리칸 쇼트헤어</td><td class="num">암 3.6–5.4 / 수 5.0–6.8</td><td class="num">184–295</td><td class="num">221–413</td><td class="num">58–109</td></tr></tbody></table></div>
+<div class="card"><p class="small">참고 범위 자료가 없어 표에서 뺀 고양이 품종: 메인쿤, 페르시안, 러시안 블루, 코리안 쇼트헤어. 계산기에는 '믹스·기타(소형·중형·대형)', '모름·목록에 없음' 항목도 있습니다.</p></div>
+<h2>주의할 점</h2>
+<div class="card"><ul class="steps"><li>참고 범위 밖이라고 질환이라는 뜻은 아닙니다. 체중 변화는 수의사와 상담하세요.</li><li>암수 구분이 있는 품종은 두 범위를 합친 최소~최대 기준으로 계산했습니다.</li><li>상한만 있는 품종(말티즈·치와와·프렌치 불도그)은 하한 자료가 없어 하루 열량을 계산하지 않았습니다.</li><li>이 표의 RER·MER·g은 사료 열량 가정에 따른 참고값이며, 품종 참고 체중은 건강 체중이나 감량 목표가 아닙니다.</li><li>나이·건강 가이드와 품종 참고 범위는 참고용 정보이며 수의사 검수를 받지 않았습니다.</li></ul></div>
+<div class="card"><p class="small">출처: <a href="https://www.akc.org/expert-advice/nutrition/dog-breed-weight-chart/" target="_blank" rel="noopener noreferrer">AKC Dog Breed Weight Chart</a> · <a href="https://tica.org/breed/" target="_blank" rel="noopener noreferrer">TICA Breed</a> · <a href="https://cfa.org/cats101/meet-the-american-shorthair/" target="_blank" rel="noopener noreferrer">CFA American Shorthair</a> · 계수: <a href="https://www.aaha.org/resources/2021-aaha-nutrition-and-weight-management-guidelines/" target="_blank" rel="noopener noreferrer">AAHA 2021 Nutrition and Weight Management Guidelines</a></p></div>
+      <a class="cta" href="/">내 반려동물 체중으로 급여량 계산하기 →</a>
+<nav class="related" aria-label="관련 페이지"><a href="/dog/">강아지 급여량</a><a href="/cat/">고양이 급여량</a><a href="/faq/">FAQ</a></nav>
+      
+        <div class="disclaimer">
+          <p>단순 참고용 계산입니다. 보관 기한·급여량은 제품 표시와 수의사 안내를 기준으로 합니다.</p>
+          <p>나이·건강 가이드는 참고용 정보이며 수의사 검수를 받지 않았습니다.</p>
+          <p>비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다.</p>
+          <p>기준일 2026-12-24 · 품종 참고 범위 2026-12-23 확인</p>
+        </div>
+      
+    </main>
+      <footer class="site-footer">
+        <nav class="legal-links" aria-label="법적 고지">
+          <a class="link-btn" href="/">계산기로 돌아가기</a>
+          <span class="sep" aria-hidden="true">·</span>
+          <a class="link-btn" href="https://tools-123.pages.dev/" target="_blank" rel="noopener noreferrer">다른 계산기 보기 — 계산기 1·2·3·4</a>
+        </nav>
+      </footer>
+  </div>
+</body>
+</html>
