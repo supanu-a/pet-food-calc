@@ -1,0 +1,6 @@
+{
+  "canonical_base": "https://pet-food-calc-18c.pages.dev/",
+  "live_urls": ["https://pet-food-calc-18c.pages.dev/", "https://supanu-a.github.io/pet-food-calc/"],
+  "optional": ["og:image", "404", "privacy"],
+  "_optional_note": "og:image·404.html·privacy.html은 아직 없음(개인정보처리방침은 화면 안 모달). 찬우님 결정 전까지 '경고'로만 표시."
+}
