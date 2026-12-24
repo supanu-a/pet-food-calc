@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # 배포 순서: main 확인 → 깨끗한 작업 트리 → origin/main 최신 → ops/verify.sh 통과 → push
-# Cloudflare Pages는 main 푸시에 자동 재배포. GitHub Pages 사본의 gh-pages는 2026-12-24 기준 main보다 2커밋 뒤라, 맞출지 찬우님이 정할 때까지 자동으로 올리지 않음.
+# Cloudflare Pages는 main 푸시에 자동 재배포, GitHub Pages는 gh-pages 브랜치(2026-12-24부터 항상 main과 같은 커밋).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SYNC_GH_PAGES=0
+SYNC_GH_PAGES=1
 branch=$(git rev-parse --abbrev-ref HEAD)
 [ "$branch" = main ] || { echo "main 브랜치에서만 배포해요 (지금: $branch)"; exit 1; }
 if [ -n "$(git status --porcelain)" ]; then echo "커밋 안 된 변경이 있어요. 커밋한 뒤 다시 실행하세요."; git status --short; exit 1; fi

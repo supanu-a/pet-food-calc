@@ -1,15 +1,15 @@
 # pet-food-calc — 사료·간식 계산기
 
 - 대표 주소: https://pet-food-calc-18c.pages.dev/ (Cloudflare Pages, `main` 푸시에 자동 재배포, 빌드 없음)
-- 사본: https://supanu-a.github.io/pet-food-calc/ (GitHub Pages, canonical은 대표 주소)
-- **주의:** 2026-12-24 기준 `gh-pages`(9c63cfe, v5.2)가 `main`(9408895, v5.3)보다 2커밋 뒤. 맞출지는 찬우님 결정 전이라 `ops/deploy.sh`는 `gh-pages`를 건드리지 않고 차이만 알려 준다.
+- 사본: https://supanu-a.github.io/pet-food-calc/ (GitHub Pages, `gh-pages` 브랜치, canonical은 대표 주소)
+- **`main`과 `gh-pages`는 항상 같은 커밋**(2026-12-24 찬우님 결정으로 맞춤). `ops/deploy.sh`가 둘 다 push.
 - 상세 설명은 README, 결정 기록은 `docs/decisions.md`, 건강 문구 출처 점검은 `docs/audit-2026-12-24.md`.
 
 ## 배포 순서
 1. 변경 → 로컬 확인: `python3 -m http.server 8000` → `http://127.0.0.1:8000/`
 2. 앱 셸이나 `i18n/*.json`을 바꿨으면 `sw.js`의 `CACHE_NAME`을 올린다(현재 `pet-food-calc-v5-3`).
 3. KO/EN/JA 세 사전(`i18n/*.json`)은 같은 키 구조 유지.
-4. `docs/decisions.md` 버전 이력 한 줄 추가 → 커밋 → `bash ops/deploy.sh`
+4. `docs/decisions.md` 버전 이력 한 줄 추가 → 커밋 → `bash ops/deploy.sh` (verify 통과 → `main` push → 같은 커밋을 `gh-pages`에 push)
 5. 1~2분 뒤 `bash ops/verify_live.sh`
 
 ## 테스트 명령
@@ -29,13 +29,19 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `ops/verify.sh` | 배포 전 검증 묶음: health-logic-test.js → (브라우저 있으면) tests/verify.py → 배포 전 점검. 실패 시 종료 코드 1 |
-| `ops/deploy.sh` | main·깨끗한 트리·최신 확인 → verify.sh → push main (gh-pages는 차이만 알림) |
+| `ops/deploy.sh` | main·깨끗한 트리·최신 확인 → verify.sh → push main + gh-pages |
 | `ops/verify_live.sh` | 공개 주소(`ops/predeploy.json`의 `live_urls`)에 배포 전 점검을 돌림 |
 | `ops/predeploy_check.py` | 공용 점검(표준 라이브러리): canonical·OG·meta description·sitemap·robots·404·privacy, 390/1280px 가로 넘침(브라우저 있을 때만). 결과 통과/실패/경고/건너뜀 |
 | `ops/predeploy.json` | 대표 주소, 공개 주소, 아직 없는 항목을 '경고'로만 둘 목록(`optional`) |
 | `ops/browser_ok.py` | Playwright·Chromium을 띄울 수 있는지 확인(없으면 브라우저 테스트 건너뜀) |
 
-`optional`에서 항목을 빼면 그때부터 그 항목 실패가 배포를 막는다. 404.html·privacy.html·og:image를 추가한 뒤 빼면 된다.
+`optional`에서 항목을 빼면 그때부터 그 항목 실패가 배포를 막는다. 2026-12-24부터 `optional`은 비어 있어 모든 항목이 필수다.
+
+## 법적·공유 페이지 (2026-12-24 추가)
+- `privacy.html`: 코드에서 확인한 저장값·외부 요청만 적은 개인정보처리방침. **브라우저 저장 키, 외부 요청(분석·글꼴·API), 광고를 추가·변경하면 이 파일을 같은 커밋에서 고치고 시행일을 바꾼다.** 문의처는 GitHub Issues.
+- `404.html`: 없는 주소 안내(`noindex`, 대표 주소로 가는 절대 링크).
+- `og-image.png`(1200×630): 공유 미리보기 이미지.
+- 화면 안 개인정보처리방침 모달(i18n `legal.privacyBody`)과 `privacy.html`의 내용이 어긋나지 않게 함께 고친다. 첫 페이지 머리에 `<link rel="privacy-policy">`.
 
 ## 공통 규칙
 - 요청받지 않은 서비스 코드·화면 문구는 바꾸지 않는다. 고칠 점이 보이면 보고만 한다.

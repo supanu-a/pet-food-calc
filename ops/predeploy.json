@@ -1,6 +1,9 @@
 {
   "canonical_base": "https://pet-food-calc-18c.pages.dev/",
-  "live_urls": ["https://pet-food-calc-18c.pages.dev/", "https://supanu-a.github.io/pet-food-calc/"],
-  "optional": ["og:image", "404", "privacy"],
-  "_optional_note": "og:image·404.html·privacy.html은 아직 없음(개인정보처리방침은 화면 안 모달). 찬우님 결정 전까지 '경고'로만 표시."
+  "live_urls": [
+    "https://pet-food-calc-18c.pages.dev/",
+    "https://supanu-a.github.io/pet-food-calc/"
+  ],
+  "optional": [],
+  "_note": "2026-12-24 404.html·privacy.html·og:image 추가 후 모든 항목 필수. 새 항목을 일시적으로 경고로만 두려면 optional에 이름을 넣는다."
 }

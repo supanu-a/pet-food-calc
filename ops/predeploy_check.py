@@ -15,7 +15,7 @@
   sitemap        sitemap.xml 존재·XML 파싱·대표 주소 포함·모든 loc가 대표 주소 아래·(로컬) 파일 존재
   robots         robots.txt 존재·Sitemap: 줄이 대표 sitemap 주소와 일치
   404            (로컬) 404.html 존재 / (주소) 없는 주소가 HTTP 404
-  privacy        privacy.html 존재·canonical 일치·첫 페이지에서 링크
+  privacy        privacy.html 존재·canonical 일치·첫 페이지에서 링크(<a> 또는 <link rel="privacy-policy">)
   layout         390px·1280px 가로 넘침 — Playwright와 브라우저가 있을 때만, 없으면 '건너뜀'
 
 결과는 통과 / 실패 / 경고 / 건너뜀 으로 따로 표시합니다.
@@ -62,6 +62,8 @@ class HeadParser(HTMLParser):
         a = {k.lower(): (v or "") for k, v in attrs}
         if tag == "link" and "canonical" in a.get("rel", "").lower().split():
             self.canonicals.append(a.get("href", "").strip())
+        elif tag == "link" and "privacy-policy" in a.get("rel", "").lower().split():
+            self.links.append(a.get("href", "").strip())
         elif tag == "meta":
             key = (a.get("property") or a.get("name") or "").strip().lower()
             if key:

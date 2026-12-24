@@ -75,3 +75,8 @@
 
 ## 참여
 파누(총괄·최종 검수) · Dots(데이터·공식·테스트) · 뮤지(UX·카피) · Gem(다국어·검수) · Claude(구현·배포)
+
+## 2026-12-24 법적·공유 페이지 (찬우님 결정: 추천대로)
+- `404.html`(없는 주소 안내, noindex)과 `privacy.html`(개인정보처리방침, 코드에서 확인한 브라우저 저장값·외부 요청만 기재, 문의는 GitHub Issues), `og-image.png`(1200×630 공유 이미지)와 `og:image` 태그, 첫 페이지 `<link rel="privacy-policy">` 추가.
+- 계산 로직·기존 화면 문구는 그대로. 서비스 워커 캐시 이름은 올리지 않음(첫 페이지는 네트워크 우선이라 바로 반영).
+- `ops/predeploy.json`의 `optional`을 비워 404·privacy·og:image를 필수 점검으로 올림.
