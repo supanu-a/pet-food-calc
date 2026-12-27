@@ -17,6 +17,7 @@
 | v5.1 | 2026-12-23 | 이 문서를 포함한 커밋 (기준 `b17be71c`) | 생애주기 미선택 잠금, 무효 자동값 안내, 요로 응급 경고 범위 확대, 안내 문구·IRIS 링크 | 42/42 그룹 · 2,133 체크 |
 | v5.2 | 2026-12-23 | `272335a6` | 대표 주소를 Cloudflare Pages 로 통일(canonical·og:url·robots·sitemap), 푸터 허브 링크 | 43/43 그룹 · 2,152 체크 |
 | v5.3 | 2026-12-24 | 이 문서를 포함한 커밋 (기준 `93e60bc`) | 체중 칸 소수점 쉼표(4,5 → 4.5kg), 캐시 `v5-3`, 건강 문구 출처 점검 리포트 | 로직 5,933 체크 통과 · 브라우저 46그룹 미실행(환경에서 브라우저 내려받기 차단) |
+| v5.4 | 2026-12-27 | (이 커밋) | PC(≥1024px) 풀폭 2단 sticky 실시간 레이아웃: 468px 휴대폰 프레임 해체, 풀폭 sticky 상단 바(56px), 왼쪽 입력 / 오른쪽 `sticky` 결과 패널(476px, `top:68px`, `max-height:calc(100vh - 80px)`, 내부 스크롤), `layout.js`가 입력 변경마다 결과를 실시간 갱신(`PetCalc.desktopLive`·`restoreStep`). 모바일(<1024px) 2스텝 무변경. `CACHE_NAME = pet-food-calc-v5-4` | `python3 tests/verify.py` 46/46 그룹 PASS(1280×800·390×844) |
 
 ## v4에서 정한 것 (4인 팀 합의, 2026-12-23)
 - **역할 분담**: Dots=품종 데이터·AAHA 계수·테스트 12개, Gem=KO/EN/JA 라벨·논리 반론, 뮤지=UX 배치안·카피 확정안, Claude=구현·배포, 파누=조율·최종 검수.
@@ -88,3 +89,11 @@
 - `tests/verify.py` ㊸: sitemap 기대값을 8 URL·`lastmod 2026-12-24`로 갱신, 7장 200·noindex 없음·`<meta name="robots">` 없음·canonical, GSC 인증 파일 200·본문, `_redirects` 규칙 확인 추가.
 - 상세: `docs/seo-phase1.md`.
 - 검증(2026-12-25 아침): `tests/verify.py`·`ops/predeploy_check.py` 결과는 같은 날 작업 보고 참조.
+
+## v5.4 변경 (2026-12-27, PC 풀폭·2단 sticky)
+- **데스크톱 ≥1024px**: `@media (min-width: 1024px)` 블록만 추가(모바일 규칙 무변경). `.app-frame` 프레임 해체(폭 100%, 둥근 모서리·그림자·내부 스크롤 해제).
+- **상단 바**: `.app-head` 풀폭 `sticky; top:0; height:56px; z-index:50`, 좌우 패딩 `max(24px, calc((100% - 1280px)/2))`.
+- **2단 격자**: `.app-main` `grid-template-columns: minmax(0,1fr) 476px; column-gap:20px; max-width:1280px`. 왼쪽 `#stepInput`(입력) / 오른쪽 `#stepResult`(결과)를 `hidden`이어도 `display:flex !important`로 항상 표시. `#stepResult`는 `position:sticky; top:68px; max-height:calc(100vh - 80px); overflow-y:auto`.
+- **실시간 브리지 `layout.js`(신규)**: `window.PetCalc.desktopLive()`로 두 단을 함께 보여 주고 다시 맞추며, 입력·변경·클릭·언어 전환마다 결과 갱신. 모바일 폭으로 돌아가면 `restoreStep()`으로 기존 2스텝 상태 복원. 계산 로직·데이터 변경 없음.
+- **서비스 워커**: `CACHE_NAME = pet-food-calc-v5-4`, 사전 캐시에 `./layout.js` 추가.
+- **테스트**: `tests/verify.py` 데스크톱 검사를 2단·sticky·실시간 갱신(사료 가격 32,000→36,000원 ⇒ 급여량 기준 결과 즉시 갱신)으로 교체, 기본 뷰포트를 모바일 390×844로 되돌림.

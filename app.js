@@ -1304,6 +1304,21 @@
     closeLegal() {
       closeLegal();
     },
+    // 데스크톱(>=1024px) 2단 실시간 브리지(layout.js)가 호출 — 결과 패널을 항상 보이게 하고 다시 맞춘다.
+    desktopLive() {
+      const needShow = els.stepResult.hidden || els.stepInput.hidden;
+      if (els.stepResult.hidden) els.stepResult.hidden = false;
+      if (els.stepInput.hidden) els.stepInput.hidden = false;
+      if (needShow) render({ persist: false });
+      fitBig();
+    },
+    // 데스크톱에서 다시 모바일(<1024px) 폭으로 돌아갈 때 기존 2스텝 화면 상태 복원
+    restoreStep() {
+      const isResult = document.body.dataset.step === 'result';
+      els.stepInput.hidden = isResult;
+      els.stepResult.hidden = !isResult;
+      if (isResult) fitBig();
+    },
   };
 
   if (document.readyState === 'loading') {

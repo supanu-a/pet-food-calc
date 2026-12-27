@@ -4,7 +4,7 @@
  * - 모든 경로는 상대경로라 GitHub Pages 하위 경로(/pet-food-calc/)와
  *   Cloudflare Pages 루트(/)에서 모두 동작한다.
  */
-const CACHE_NAME = 'pet-food-calc-v5-3';
+const CACHE_NAME = 'pet-food-calc-v5-4';
 // controllerchange 새로고침이 없는 이전 배포의 캐시. 여기서 넘어올 때만 서비스 워커가 창을 다시 연다.
 const NO_RELOAD_CACHES = ['pet-food-calc-shell-1', 'pet-food-calc-v2-farmersdog', 'pet-food-calc-v3-patch', 'pet-food-calc-v4-breed'];
 
@@ -13,6 +13,7 @@ const PRECACHE = [
   './index.html',
   './styles.css',
   './app.js',
+  './layout.js',
   './breeds.js',
   './nutrition.js',
   './health-guides.js',

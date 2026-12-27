@@ -54,7 +54,7 @@ KST = timezone(timedelta(hours=9))
 LB = 453.59237
 OZ = 28.349523125
 PER_LB_FACTOR = LB / 100.0
-CACHE_NAME = 'pet-food-calc-v5-3'
+CACHE_NAME = 'pet-food-calc-v5-4'
 SHOT_NAMES = [
     'farmersdog-mobile-step1.png',
     'farmersdog-mobile-step2.png',
@@ -207,7 +207,7 @@ BASE = ''
 
 def open_page(browser, viewport=None, today=TODAY, locale='ko-KR', query='', url=None, dsf=1):
     ctx = browser.new_context(
-        viewport=viewport or {'width': 1280, 'height': 900},
+        viewport=viewport or {'width': 390, 'height': 844},  # 기본은 모바일(2스텝) — 데스크톱 레이아웃은 t11·t15 가 1280×800 으로 따로 검증
         locale=locale,
         device_scale_factor=dsf,
     )
@@ -1563,7 +1563,7 @@ def t11(browser, c, shots):
     finally:
         h['ctx'].close()
 
-    # ---------- 데스크톱 1280×800 ----------
+    # ---------- 데스크톱 1280×800 (PC 2단: 풀폭 sticky 상단 바 + 왼쪽 입력 / 오른쪽 sticky 실시간 결과) ----------
     h = open_page(browser, viewport={'width': 1280, 'height': 800}, dsf=1)
     page = h['page']
     try:
@@ -1571,11 +1571,35 @@ def t11(browser, c, shots):
         page.wait_for_timeout(120)
         no_overflow(page, '데스크톱 1280 Step 1', 800)
         frame = page.locator('.app-frame').bounding_box()
-        c.check('데스크톱 1280: 중앙 앱 프레임(폭 420~500)', frame and 420 <= frame['width'] <= 500, frame)
-        c.check('데스크톱 1280: 가로 중앙 정렬', frame and abs((frame['x'] + frame['width'] / 2) - 640) <= 2, frame)
-        c.check('데스크톱 1280: 프레임 둥근 모서리(24px 이상)', page.evaluate("parseFloat(getComputedStyle(document.querySelector('.app-frame')).borderTopLeftRadius)") >= 24, None)
-        c.eq('데스크톱 1280: 배경은 별도 오트 캔버스', page.evaluate("getComputedStyle(document.body).backgroundColor"), 'rgb(231, 221, 200)')
-        c.eq('데스크톱 1280: 프레임 배경은 크림', page.evaluate("getComputedStyle(document.querySelector('.app-frame')).backgroundColor"), 'rgb(250, 246, 236)')
+        c.check('데스크톱 1280: 풀폭 프레임(폭 1280)', frame and frame['width'] == 1280, frame)
+        c.eq('데스크톱 1280: 프레임 둥근 모서리 해체', page.evaluate("parseFloat(getComputedStyle(document.querySelector('.app-frame')).borderTopLeftRadius)"), 0)
+        head = page.evaluate("""() => { const el = document.querySelector('.app-head'); const cs = getComputedStyle(el); const b = el.getBoundingClientRect();
+            return { pos: cs.position, h: Math.round(b.height), w: Math.round(b.width) }; }""")
+        c.eq('데스크톱 1280: 상단 바 sticky', head['pos'], 'sticky')
+        c.eq('데스크톱 1280: 상단 바 풀폭', head['w'], 1280)
+        c.eq('데스크톱 1280: 상단 바 높이 56px', head['h'], 56)
+        s1 = page.locator('#stepInput').bounding_box()
+        s2 = page.locator('#stepResult').bounding_box()
+        c.check('데스크톱 1280: 왼쪽 입력 컬럼 넓음', s1 and s1['width'] > 600, s1)
+        c.check('데스크톱 1280: 오른쪽 결과 패널 476px', s2 and 440 <= s2['width'] <= 500, s2)
+        c.check('데스크톱 1280: 좌우 2단 배치', s1 and s2 and s2['x'] >= s1['x'] + s1['width'], (s1, s2))
+        st = page.evaluate("""() => { const cs = getComputedStyle(document.getElementById('stepResult'));
+            return { pos: cs.position, top: cs.top, maxH: cs.maxHeight, oy: cs.overflowY }; }""")
+        c.eq('데스크톱 1280: 결과 패널 sticky', st['pos'], 'sticky')
+        c.eq('데스크톱 1280: 결과 패널 top 68px', st['top'], '68px')
+        c.eq('데스크톱 1280: 결과 패널 max-height calc(100vh - 80px)', st['maxH'], '720px')
+        c.eq('데스크톱 1280: 결과 패널 내부 스크롤', st['oy'], 'auto')
+        c.eq('데스크톱 1280: 클릭 없이 결과 패널 표시', page.locator('#stepResult').is_visible(), True)
+        c.eq('데스크톱 1280: 클릭 없이 결과 렌더', txt(page, '#resultBig'), '₩1,067')
+        c.eq('데스크톱 1280: 입력 단계 유지', txt(page, '#stepTag'), '1 / 2')
+        # 입력 변경 → 버튼 클릭 없이 실시간 결과 갱신
+        page.fill('#bPrice', '36000')
+        page.wait_for_timeout(150)
+        c.eq('데스크톱 1280: 입력 즉시 결과 갱신', txt(page, '#resultBig'), won(36000 / 3000 * 100))
+        c.eq('데스크톱 1280: 버튼 없이 1 / 2 유지', txt(page, '#stepTag'), '1 / 2')
+        page.fill('#bPrice', '32000')
+        page.wait_for_timeout(150)
+        c.eq('데스크톱 1280: 값 되돌리면 결과 복귀', txt(page, '#resultBig'), won(32000 / 3000 * 100))
         page.mouse.move(2, 2)
         page.wait_for_timeout(80)
         shot(page, 'farmersdog-desktop-step1.png', shots, full_page=False)
@@ -1584,6 +1608,7 @@ def t11(browser, c, shots):
         page.wait_for_function('document.getElementById("stepResult").hidden === false')
         page.wait_for_timeout(200)
         no_overflow(page, '데스크톱 1280 Step 2', 800)
+        c.eq('데스크톱 1280: 확인 후에도 입력 단 유지', page.locator('#stepInput').is_visible(), True)
         fs_big = page.evaluate("parseFloat(getComputedStyle(document.getElementById('resultBig')).fontSize)")
         c.check('데스크톱 1280 Step 2: 대형 숫자 56px 이상', fs_big >= 56, fs_big)
         gi = glyph_info(page)
@@ -2133,34 +2158,46 @@ def t15_fold_not_covered(browser, c, shots):
     finally:
         h2['ctx'].close()
 
-    # ---- 데스크톱 1280×800 : 프레임 내부 스크롤로 전체 콘텐츠에 닿을 수 있고 바·푸터가 가리지 않음
+    # ---- 데스크톱 1280×800 : PC 2단 — 왼쪽 입력은 페이지 스크롤, 오른쪽 결과 패널은 내부 스크롤로 전체 콘텐츠에 닿을 수 있고 바·푸터가 가리지 않음
     h3 = open_page(browser, viewport={'width': 1280, 'height': 800}, dsf=1)
     p3 = h3['page']
     try:
         p3.click('#moreSettings > summary')
         p3.wait_for_timeout(150)
         g5 = geom(p3, '#moreSettings', '#stepInput')
-        c.check('데스크톱: 세부 설정 펄침 시 프레임 내부 스크롤 가능', g5['frameScrollH'] > g5['frameClientH'], g5)
-        c.check('데스크톱: 세부 설정 콘텐츠가 확인 바보다 위에서 끝남(겹침 없음)', g5['foldBodyBottom'] <= g5['footTop'], g5)
-        # 프레임을 맨 아래까지 스크롤하면 확인 버튼·푸터가 보임
-        p3.evaluate("document.querySelector('.app-frame').scrollTo(0, document.querySelector('.app-frame').scrollHeight)")
+        c.check('데스크톱: 세부 설정 펄침 시 페이지 스크롤 가능', g5['docH'] > g5['ih'], g5)
+        c.check('데스크톱: 세부 설정 콘텐츠가 확인 버튼보다 위에서 끝남(겹침 없음)', g5['foldBodyBottom'] <= g5['footTop'] + 1, g5)
+        # 페이지를 맨 아래까지 스크롤하면 확인 버튼이 보임
+        p3.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
         p3.wait_for_timeout(120)
         bottom_ok = p3.evaluate("""() => {
             const cta = document.getElementById('confirmBtn').getBoundingClientRect();
-            const f = document.querySelector('.app-frame').getBoundingClientRect();
-            return { ctaVisible: cta.bottom <= f.bottom + 1 && cta.top >= f.top - 1, ctaBottom: Math.round(cta.bottom), frameBottom: Math.round(f.bottom) };
+            return { ctaVisible: cta.bottom <= window.innerHeight + 1 && cta.top >= -1, ctaBottom: Math.round(cta.bottom), ih: window.innerHeight };
         }""")
-        c.check('데스크톱: 스크롤 후 확인 버튼이 프레임 안에 보임', bottom_ok['ctaVisible'], bottom_ok)
+        c.check('데스크톱: 스크롤 후 확인 버튼이 뷰포트 안에 보임', bottom_ok['ctaVisible'], bottom_ok)
         p3.screenshot(path=str(SHOT_DIR / 'farmersdog-desktop-1280-moreopen.png'))
         c.check('데스크톱 세부 설정 펄침 스크린샷 저장', (SHOT_DIR / 'farmersdog-desktop-1280-moreopen.png').stat().st_size > 20000, '')
+        p3.evaluate('window.scrollTo(0, 0)')
         p3.click('#confirmBtn')
         p3.wait_for_function('document.getElementById("stepResult").hidden === false')
-        p3.wait_for_timeout(120)
+        p3.wait_for_timeout(150)
         p3.click('#detailFold > summary')
         p3.wait_for_timeout(150)
-        g6 = geom(p3, '#detailFold', '#stepResult')
-        c.check('데스크톱 Step2: 자세히 보기 콘텐츠가 다시 입력 바보다 위에서 끝남', g6['foldBodyBottom'] <= g6['footTop'], g6)
-        c.check('데스크톱 Step2: 프레임 내부 스크롤 가능', g6['frameScrollH'] > g6['frameClientH'], g6)
+        panel_ok = p3.evaluate("""() => {
+            const panel = document.getElementById('stepResult');
+            const panelCs = getComputedStyle(panel);
+            const scrollable = panel.scrollHeight > panel.clientHeight + 1;
+            panel.scrollTop = panel.scrollHeight;
+            const pr = panel.getBoundingClientRect();
+            const last = document.querySelector('#detailFold .disclaimers p:last-child');
+            const lr = last.getBoundingClientRect();
+            return { panelScrollable: scrollable, panelPos: panelCs.position, panelMaxH: panelCs.maxHeight,
+                     insideAfterScroll: lr.top >= pr.top - 1 && lr.bottom <= pr.bottom + 1,
+                     lastBottom: Math.round(lr.bottom), panelBottom: Math.round(pr.bottom), ih: window.innerHeight };
+        }""")
+        c.check('데스크톱 Step2: 결과 패널 내부 스크롤 가능', panel_ok['panelScrollable'], panel_ok)
+        c.check('데스크톱 Step2: 패널 스크롤 후 자세히 보기 면책까지 패널 안에 보임', panel_ok['insideAfterScroll'], panel_ok)
+        c.eq('데스크톱 Step2: 결과 패널 sticky 유지', panel_ok['panelPos'], 'sticky')
         c.eq('데스크톱: 페이지 예외 0', h3['page_errors'], [])
         c.eq('데스크톱: 콘솔 오류 0', h3['console_errors'], [])
     finally:
