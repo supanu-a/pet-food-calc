@@ -3368,7 +3368,7 @@ def v52_canonical_hub(browser, c, shots):
         ns = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
         tree = ET.fromstring(sitemap.body())
         c.eq('sitemap URL', [(u.findtext(ns + 'loc'), u.findtext(ns + 'lastmod')) for u in tree.findall(ns + 'url')],
-             [(CANONICAL, '2026-12-24')] + [(CANONICAL + s + '/', '2026-12-24') for s in SEO_SUBPAGES])
+             [(CANONICAL, '2026-12-24')] + [(CANONICAL + s + '/', '2026-12-24') for s in SEO_SUBPAGES] + [(CANONICAL + 'privacy.html', '2026-12-28')])
         c.eq('og:image', attr('meta[property="og:image"]', 'content'), [CANONICAL + 'og-image.png'])
         red = (SITE_DIR / '_redirects').read_text(encoding='utf-8')
         c.contains('_redirects: GSC 인증 파일 200 프록시', red, f'/{GSC_FILE} /google958add09e59c6094.txt 200')
