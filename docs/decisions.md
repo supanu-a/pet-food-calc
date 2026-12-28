@@ -18,6 +18,7 @@
 | v5.2 | 2026-12-23 | `272335a6` | 대표 주소를 Cloudflare Pages 로 통일(canonical·og:url·robots·sitemap), 푸터 허브 링크 | 43/43 그룹 · 2,152 체크 |
 | v5.3 | 2026-12-24 | 이 문서를 포함한 커밋 (기준 `93e60bc`) | 체중 칸 소수점 쉼표(4,5 → 4.5kg), 캐시 `v5-3`, 건강 문구 출처 점검 리포트 | 로직 5,933 체크 통과 · 브라우저 46그룹 미실행(환경에서 브라우저 내려받기 차단) |
 | v5.4 | 2026-12-27 | (이 커밋) | PC(≥1024px) 풀폭 2단 sticky 실시간 레이아웃: 468px 휴대폰 프레임 해체, 풀폭 sticky 상단 바(56px), 왼쪽 입력 / 오른쪽 `sticky` 결과 패널(476px, `top:68px`, `max-height:calc(100vh - 80px)`, 내부 스크롤), `layout.js`가 입력 변경마다 결과를 실시간 갱신(`PetCalc.desktopLive`·`restoreStep`). 모바일(<1024px) 2스텝 무변경. `CACHE_NAME = pet-food-calc-v5-4` | `python3 tests/verify.py` 46/46 그룹 PASS(1280×800·390×844) |
+| v5.5 | 2026-12-28 | 작업 브랜치 `audit/top10-2026-12-28` | 감사 TOP 10 패치: 내부 파일 302·/privacy canonical·og:image 전 페이지·대비 토큰·글꼴 캐시·SW 글꼴 reload→default | 미배포(작업 브랜치) |
 
 ## v4에서 정한 것 (4인 팀 합의, 2026-12-23)
 - **역할 분담**: Dots=품종 데이터·AAHA 계수·테스트 12개, Gem=KO/EN/JA 라벨·논리 반론, 뮤지=UX 배치안·카피 확정안, Claude=구현·배포, 파누=조율·최종 검수.
@@ -97,3 +98,12 @@
 - **실시간 브리지 `layout.js`(신규)**: `window.PetCalc.desktopLive()`로 두 단을 함께 보여 주고 다시 맞추며, 입력·변경·클릭·언어 전환마다 결과 갱신. 모바일 폭으로 돌아가면 `restoreStep()`으로 기존 2스텝 상태 복원. 계산 로직·데이터 변경 없음.
 - **서비스 워커**: `CACHE_NAME = pet-food-calc-v5-4`, 사전 캐시에 `./layout.js` 추가.
 - **테스트**: `tests/verify.py` 데스크톱 검사를 2단·sticky·실시간 갱신(사료 가격 32,000→36,000원 ⇒ 급여량 기준 결과 즉시 갱신)으로 교체, 기본 뷰포트를 모바일 390×844로 되돌림.
+
+## v5.5 변경 (2026-12-28 감사 TOP 10 패치, 작업 브랜치 `audit/top10-2026-12-28` · 배포 전)
+- `_redirects`: `/CLAUDE.md`·`/README.md`·`/docs/*`·`/ops/*`·`/tests/*` → 첫 페이지로 302(Cloudflare Pages만, GitHub Pages 사본 미적용).
+- canonical·og:url·sitemap을 `/privacy.html` → `/privacy`(Pages 308 회피). `sitemap.xml` lastmod 9개 모두 2026-12-28. `ops/predeploy_check.py`가 확장자 없는 주소를 로컬 파일로 풀도록 보강.
+- 서브페이지 7장·`privacy.html`에 `og:image`(1200×630, 기존 `og-image.png`)·`twitter:image` 추가, `twitter:card`를 `summary_large_image`로 통일. `ops/predeploy.json` `optional`을 비워 og:image를 필수로.
+- `_headers`: `/fonts/*` `Cache-Control: public, max-age=604800` 추가.
+- `sw.js`: 프리캐시 설치 시 글꼴(`.woff2`)은 `cache: 'default'`(화면이 방금 받은 HTTP 캐시 재사용 — 첫 방문 이중 다운로드 방지), 나머지는 `reload` 유지. `CACHE_NAME = pet-food-calc-v5-5`.
+- 대비 4.5:1 미달 토큰 상향: `--moss #5c7a52 → #4a6840`(`.badge-soft` 배경 #e9e0cf 위 3.68→4.79), `--carrot-ink #fff8ee → #2b1a0a`(`.badge-carrot` 배경 #e8843c 위 2.55→6.21), `.mini-presets button.on` 색 `#b25a1e → #9c4b14`(4.06→5.18), `.feed-apply:disabled` 색 `#5c5f50 → #4d5044`(4.38→5.51).
+- `tests/verify.py`: `CACHE_NAME = pet-food-calc-v5-5`, sitemap 기대값(URL `privacy`·lastmod 2026-12-28) 갱신.

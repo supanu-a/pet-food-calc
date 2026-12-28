@@ -93,6 +93,9 @@ class Source:
         path = os.path.join(self.root, rel)
         if rel == "" or rel.endswith("/") or os.path.isdir(path):
             path = os.path.join(path, "index.html")
+        # Cloudflare Pages·GitHub Pages는 /foo 요청에 foo.html을 보여 준다.
+        if not os.path.isfile(path) and rel and os.path.isfile(path + ".html"):
+            path += ".html"
         return path if os.path.isfile(path) else None
 
     def get(self, rel: str) -> tuple[int, str]:
@@ -257,8 +260,8 @@ def check_privacy(src: Source, rep: Report, index_links: list[str]):
         return
     h = parse_html(body)
     probs = []
-    want = src.base + "privacy.html"
-    if h.canonicals and h.canonicals[0] not in (want, src.base + "privacy"):
+    want = src.base + "privacy"  # Pages는 /privacy.html을 /privacy로 308 이동시킨다
+    if h.canonicals and h.canonicals[0] != want:
         probs.append(f"canonical {h.canonicals[0]} ≠ {want}")
     linked = any(urllib.parse.urlparse(l).path.rstrip("/").endswith("privacy.html") or
                  urllib.parse.urlparse(l).path.rstrip("/").endswith("/privacy") for l in index_links)
@@ -271,9 +274,19 @@ def check_privacy(src: Source, rep: Report, index_links: list[str]):
 
 
 # ---------------------------------------------------------------- 레이아웃(선택)
+class _CleanUrlHandler(http.server.SimpleHTTPRequestHandler):
+    """공개 호스팅처럼 /foo 요청에 foo.html을 보여 준다."""
+
+    def translate_path(self, path):
+        p = super().translate_path(path)
+        return p + ".html" if not os.path.exists(p) and os.path.isfile(p + ".html") else p
+
+    def log_message(self, *args):
+        pass
+
+
 def _serve(root: str):
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=root)
-    handler.log_message = lambda *a, **k: None
+    handler = functools.partial(_CleanUrlHandler, directory=root)
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
     port = s.getsockname()[1]

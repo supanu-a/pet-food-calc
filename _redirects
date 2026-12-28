@@ -3,3 +3,9 @@
 # Google Search Console 인증 파일은 정확한 .html 주소에서 200 본문이 바로 보여야 하므로
 # 같은 내용의 .txt 사본으로 200 프록시(주소는 유지, 리디렉트 없음)한다.
 /google958add09e59c6094.html /google958add09e59c6094.txt 200
+# 저장소 루트가 그대로 배포되므로 내부 작업 문서·스크립트는 첫 페이지로 보낸다(GitHub Pages 사본에는 적용되지 않음).
+/CLAUDE.md / 302
+/README.md / 302
+/docs/* / 302
+/ops/* / 302
+/tests/* / 302

@@ -4,7 +4,7 @@
  * - 모든 경로는 상대경로라 GitHub Pages 하위 경로(/pet-food-calc/)와
  *   Cloudflare Pages 루트(/)에서 모두 동작한다.
  */
-const CACHE_NAME = 'pet-food-calc-v5-4';
+const CACHE_NAME = 'pet-food-calc-v5-5';
 // controllerchange 새로고침이 없는 이전 배포의 캐시. 여기서 넘어올 때만 서비스 워커가 창을 다시 연다.
 const NO_RELOAD_CACHES = ['pet-food-calc-shell-1', 'pet-food-calc-v2-farmersdog', 'pet-food-calc-v3-patch', 'pet-food-calc-v4-breed'];
 
@@ -38,7 +38,9 @@ const PRECACHE = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' }))))
+      // cache: 'reload' — 브라우저 HTTP 캐시에 남은 옛 파일을 셸에 담지 않는다.
+      // 글꼴은 화면이 방금 받은 HTTP 캐시를 그대로 쓴다(첫 방문 이중 다운로드 방지, 2026-12-28 감사).
+      .then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: url.endsWith('.woff2') ? 'default' : 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });

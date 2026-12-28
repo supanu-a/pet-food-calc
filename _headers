@@ -30,3 +30,7 @@
 
 /*.png
   Cache-Control: public, max-age=604800
+
+# 글꼴 파일 캐시(2026-12-28 감사): woff2·라이선스 파일. styles.css 안 @font-face가 참조한다.
+/fonts/*
+  Cache-Control: public, max-age=604800

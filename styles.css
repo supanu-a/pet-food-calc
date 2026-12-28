@@ -46,10 +46,10 @@
   --ink: #1f2a1e;
   --kale: #2e4a2e;
   --kale-deep: #263f26;
-  --moss: #5c7a52;
+  --moss: #4a6840;  /* 2026-12-28 감사: --line-soft 위 3.68→4.79 */
   --moss-soft: #6c8a61;
   --carrot: #e8843c;
-  --carrot-ink: #fff8ee;
+  --carrot-ink: #2b1a0a;  /* 2026-12-28 감사: --carrot 위 2.55→6.21 */
   --line: #ddd2be;
   --line-soft: #e9e0cf;
   --radius-lg: 20px;
@@ -597,7 +597,7 @@ details.fold[open] > summary {
 .mini-presets button.on {
   background: #fbe9db;
   border-color: #f0c49f;
-  color: #b25a1e;
+  color: #9c4b14;  /* 2026-12-28 감사: #fbe9db 위 4.06→5.18 */
   font-weight: 700;
 }
 
@@ -1475,7 +1475,7 @@ details.fold[open] > summary {
 .feed-basis { white-space: pre-line; }
 .feed-body .feed-reason { margin-top: 6px; font-weight: 700; color: #9a4a12; }
 .feed-apply { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: var(--kale); color: var(--frame); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.feed-apply:disabled { background: var(--line); color: #5c5f50; cursor: not-allowed; }
+.feed-apply:disabled { background: var(--line); color: #4d5044; cursor: not-allowed; }  /* 2026-12-28 감사: 4.38→5.51 */
 .feed-result .feed-reason:first-child { margin: 0 0 6px; }
 .stale-note { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0; padding: 4px 4px 4px 12px; border: 1px solid #9a4a12; border-radius: 12px; background: var(--frame); }
 .stale-note p { flex: 1; margin: 0; padding: 8px 0; font-size: 12px; font-weight: 700; line-height: 1.45; color: #9a4a12; }
