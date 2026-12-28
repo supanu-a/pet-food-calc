@@ -110,7 +110,7 @@
 - `tests/verify.py`: `CACHE_NAME = pet-food-calc-v5-5`, sitemap 기대값(URL `privacy`·lastmod 2026-12-28) 갱신.
 
 ## v5.6 변경 (2026-12-28 Dots 교차 검증 보완, 작업 브랜치 `audit/top10-2026-12-28` · 배포 전)
-- **`sw.js` activate 캐시 삭제 범위 제한**: `keys.filter(k => k !== CACHE_NAME)` → `keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)`(`CACHE_PREFIX = 'pet-food-calc-'`). 같은 origin(`supanu-a.github.io`)의 다른 앱 캐시를 지우지 않는다. `CACHE_NAME = pet-food-calc-v5-6`.
+- **`sw.js` activate 캐시 삭제 범위 제한**: `keys.filter(k => k !== CACHE_NAME)` → `keys.filter(k => k.startsWith('pet-food-calc-') && k !== CACHE_NAME)`. 같은 origin(`supanu-a.github.io`)의 다른 앱 캐시를 지우지 않는다. `CACHE_NAME = pet-food-calc-v5-6`.
 - **`sw.js` 오프라인 문서 폴백 분리**: 페이지 이동은 네트워크 우선 → 오프라인이면 문서별 캐시(`cache.put(new Request(req.url), ...)`) → 앱 셸(`/`·`/index.html`)만 사전 캐시 `index.html` → 캐시에 없는 문서(`/privacy` 등)는 계산기를 돌려주지 않고 간결한 오프라인 안내(HTTP 503, 3개 언어) 반환.
 - **개인정보처리방침(KO/EN/JA) 정정**: `privacy.html`과 `i18n/*.json`의 `legal.privacyBody`·`footer.disclaimer2`, 서브페이지 7장 푸터, `faq/index.html`(본문·JSON-LD)에서 "입력값은 서버로 전송되지 않습니다" 같은 단정을 제거. 비교값(반려동물 종류·급여량·개봉일·유통기한·보관일·사료·간식 이름·용량·가격)은 주소(URL)에 담기며 새로고침·공유·호스팅 접속 로그·Referer로 전달될 수 있고, 이름 칸에 민감정보를 넣지 말 것, 품종·체중·생애주기·건강 상태(질환)는 브라우저 로컬 저장소에만 둔다는 내용으로 교체.
 - `tests/verify.py`: `CACHE_NAME = pet-food-calc-v5-6`, 타 앱 센티널 캐시 보존·오프라인 문서 폴백(문서별 캐시 `/faq/` · 미캐시 문서 503) 테스트 추가, 개인정보 문구(모달·정적 페이지·i18n 3개 언어) 검증 갱신.

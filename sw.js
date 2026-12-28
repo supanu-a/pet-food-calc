@@ -7,7 +7,6 @@
  * - 모든 경로는 상대경로라 GitHub Pages 하위 경로(/pet-food-calc/)와
  *   Cloudflare Pages 루트(/)에서 모두 동작한다.
  */
-const CACHE_PREFIX = 'pet-food-calc-';
 const CACHE_NAME = 'pet-food-calc-v5-6';
 // controllerchange 새로고침이 없는 이전 배포의 캐시. 여기서 넘어올 때만 서비스 워커가 창을 다시 연다.
 const NO_RELOAD_CACHES = ['pet-food-calc-shell-1', 'pet-food-calc-v2-farmersdog', 'pet-food-calc-v3-patch', 'pet-food-calc-v4-breed'];
@@ -53,7 +52,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then(async (keys) => {
       // 같은 origin 의 다른 앱 캐시(다른 계산기 등)는 건드리지 않는다.
-      await Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => k.startsWith('pet-food-calc-') && k !== CACHE_NAME).map((k) => caches.delete(k)));
       await self.clients.claim();
       if (!keys.some((k) => NO_RELOAD_CACHES.includes(k))) return;
       const windows = await self.clients.matchAll({ type: 'window' });

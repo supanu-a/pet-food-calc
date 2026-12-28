@@ -1463,7 +1463,7 @@ def t10(browser, c, shots):
         c.contains('sw.js: CACHE_NAME', sw, CACHE_NAME)
         c.contains('sw.js: 상대경로 앱 셸', sw, "'./index.html'")
         c.contains('sw.js: 폰트 사전 캐시', sw, "'./fonts/PretendardVariable.woff2'")
-        c.contains('sw.js: 앱 접두사 캐시만 정리', sw, 'k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME')
+        c.contains('sw.js: 앱 접두사 캐시만 정리', sw, "k.startsWith('pet-food-calc-') && k !== CACHE_NAME")
         c.contains('sw.js: 오프라인 안내 문서', sw, 'function offlineDocument()')
         c.check('sw.js: 미캐시 문서에 index.html 무조건 폴백 없음', 'networkFirst(req, ' not in sw, None)
         readme = (SITE_DIR / 'README.md').read_text(encoding='utf-8')
