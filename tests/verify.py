@@ -54,7 +54,7 @@ KST = timezone(timedelta(hours=9))
 LB = 453.59237
 OZ = 28.349523125
 PER_LB_FACTOR = LB / 100.0
-CACHE_NAME = 'pet-food-calc-v5-5'
+CACHE_NAME = 'pet-food-calc-v5-6'
 SHOT_NAMES = [
     'farmersdog-mobile-step1.png',
     'farmersdog-mobile-step2.png',
@@ -454,7 +454,7 @@ def t1(browser, c, shots):
         c.eq('화면 B: 하루 식비 ₩1,600', txt(page, '#bDaily'), '₩1,600')
         c.eq('자세히: 조건 링크 복사 버튼', txt(page, '#copyLinkBtn'), '조건 링크 복사')
         c.contains('자세히: 면책1', txt(page, '.disclaimers p >> nth=0'), '단순 참고용 계산입니다')
-        c.contains('자세히: 면책2', txt(page, '.disclaimers p >> nth=1'), '입력값은 서버로 전송되지 않습니다')
+        c.contains('자세히: 면책2', txt(page, '.disclaimers p >> nth=1'), '비교값은 주소(URL)에 담깁니다')
 
         page.click('#backBtn')
         page.wait_for_function('document.getElementById("stepInput").hidden === false')
@@ -796,7 +796,7 @@ def t6(browser, c, shots):
         c.eq('EN: A 하루 식비 $1.42', txt(page, '#aDaily'), usd(64 / 45))
         c.eq('EN: 복사 버튼', txt(page, '#copyLinkBtn'), 'Copy link')
         c.eq('EN: 면책1', txt(page, '.disclaimers p >> nth=0'), "For reference only. Storage life and feeding amounts should follow the product label and your vet's guidance.")
-        c.eq('EN: 면책2', txt(page, '.disclaimers p >> nth=1'), 'Unofficial independent tool · nothing you enter is sent to a server.')
+        c.eq('EN: 면책2', txt(page, '.disclaimers p >> nth=1'), 'Unofficial independent tool · calculations run in your browser; comparison values appear in the URL.')
         c.contains('EN: lang 버튼 EN 활성', page.locator('.lang-btn.active').inner_text(), 'EN')
         en_text = body_text(page)
         for ko in ['하루 급여량', '개봉 후 소진기한', '조건 링크 복사', '실제 100g당', '대용량 12kg', '소포장 3kg', 'A보다']:
@@ -1244,7 +1244,7 @@ def t9(browser, c, shots):
         open_settings(page)
         c.contains('KO: 보관 일수 고지(세부 설정)', page.evaluate("document.getElementById('moreSettings').textContent"), '보관 일수는 일반 권장치 · 제조사 표시 기준 우선')
         c.contains('KO: 면책1', text2, '단순 참고용 계산입니다. 보관 기한·급여량은 제품 표시와 수의사 안내를 기준으로 합니다.')
-        c.contains('KO: 면책2', text2, '비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다.')
+        c.contains('KO: 면책2', text2, '비공식 독립 도구 · 계산은 브라우저에서만 하고 비교값은 주소(URL)에 담깁니다.')
         for label in ['개인정보처리방침', '이용약관', '문의']:
             c.eq(f'KO: 법적 링크 {label}', page.locator(f'.legal-links .link-btn:has-text("{label}")').count(), 1)
 
@@ -1253,7 +1253,9 @@ def t9(browser, c, shots):
         page.wait_for_timeout(120)
         c.eq('모달 열림', page.locator('#legalModal').is_visible(), True)
         c.eq('모달 제목 개인정보처리방침', txt(page, '#legalModalTitle'), '개인정보처리방침')
-        c.contains('모달 본문: 서버 전송 없음', txt(page, '#legalBody'), '서버로 전송하거나 저장하지 않습니다')
+        c.contains('모달 본문: URL 고지', txt(page, '#legalBody'), '주소(URL)에 담기며')
+        c.contains('모달 본문: 민감정보 금지', txt(page, '#legalBody'), '민감정보를 입력하지 마세요')
+        c.contains('모달 본문: 품종·체중·질환 로컬', txt(page, '#legalBody'), '품종·체중·생애주기·건강 상태(질환)')
         c.contains('모달 본문: localStorage 안내', txt(page, '#legalBody'), 'localStorage')
         c.contains('모달 본문: 광고 쿠키 안내', txt(page, '#legalBody'), 'Google AdSense')
         page.click('.modal-tab[data-legal="terms"]')
@@ -1284,7 +1286,12 @@ def t9(browser, c, shots):
         page.click('.lang-btn[data-lang="en"]')
         page.wait_for_function('document.documentElement.lang === "en"')
         page.wait_for_timeout(120)
-        page.click('.legal-links .link-btn[data-legal="terms"]')
+        page.click('.legal-links .link-btn[data-legal="privacy"]')
+        page.wait_for_timeout(80)
+        c.eq('EN 모달 제목 Privacy Policy', txt(page, '#legalModalTitle'), 'Privacy Policy')
+        c.contains('EN 개인정보 본문: URL 고지', txt(page, '#legalBody'), 'page address (URL)')
+        c.contains('EN 개인정보 본문: 민감정보 금지', txt(page, '#legalBody'), 'sensitive information')
+        page.click('.modal-tab[data-legal="terms"]')
         page.wait_for_timeout(80)
         c.eq('EN 모달 제목 Terms of Use', txt(page, '#legalModalTitle'), 'Terms of Use')
         c.contains('EN 약관 본문', txt(page, '#legalBody'), 'reference service')
@@ -1296,18 +1303,33 @@ def t9(browser, c, shots):
         page.click('.legal-links .link-btn[data-legal="privacy"]')
         page.wait_for_timeout(80)
         c.eq('JA 모달 제목', txt(page, '#legalModalTitle'), 'プライバシーポリシー')
-        c.contains('JA 개인정보 본문', txt(page, '#legalBody'), 'サーバーへ送信')
+        c.contains('JA 개인정보 본문: URL 고지', txt(page, '#legalBody'), 'ページのアドレス(URL)')
+        c.contains('JA 개인정보 본문: 민감정보 금지', txt(page, '#legalBody'), '機密情報を入力しないでください')
         page.click('#legalClose')
         no_bad_numbers(c, page, 'JA')
 
-        # 외부 요청 없음 (입력값 서버 전송 없음)
+        # 외부 요청 없음 (계산은 브라우저 안, 비교값은 주소에만)
         ext = [u for u in h['requests'] if not u.startswith(BASE) and not u.startswith('data:')]
         c.eq('외부 네트워크 요청 0', ext, [])
+
+        # 개인정보처리방침 정적 페이지: 비교값 URL·접속 로그/Referer·민감정보 금지·품종/체중/질환 로컬 전용 (KO/EN/JA)
+        privacy_html = (SITE_DIR / 'privacy.html').read_text(encoding='utf-8')
+        for needle in ['주소(URL)에 담기는 값', '새로고침', 'Referer', '민감정보를 입력하지 마세요', '품종·체중·질환 정보는 주소(URL)에 넣지 않고']:
+            c.contains(f'privacy.html KO: {needle}', privacy_html, needle)
+        for needle in ['Comparison values', 'Referer', 'sensitive information', 'never put in the address']:
+            c.contains(f'privacy.html EN: {needle}', privacy_html, needle)
+        for needle in ['比較値', 'Referer', '機密情報', 'アドレスに入れません']:
+            c.contains(f'privacy.html JA: {needle}', privacy_html, needle)
+        for old_claim in ['입력한 값은 서버로 보내지 않습니다', 'what you enter is not sent to a server', '入力内容をサーバーへ送りません']:
+            c.not_contains(f'privacy.html 구 문구 없음: {old_claim[:14]}', privacy_html, old_claim)
 
         # i18n 키 무결성
         dicts = {}
         for lang in ['ko', 'en', 'ja']:
             dicts[lang] = json.loads((SITE_DIR / 'i18n' / f'{lang}.json').read_text(encoding='utf-8'))
+        for lang, needle in [('ko', '주소(URL)에 담기며'), ('en', 'page address (URL)'), ('ja', 'ページのアドレス(URL)')]:
+            c.contains(f'i18n {lang}: 개인정보 본문 URL 고지', dicts[lang]['legal']['privacyBody'], needle)
+            c.contains(f'i18n {lang}: 푸터 비교값 URL 고지', dicts[lang]['footer']['disclaimer2'], 'URL')
 
         def flatten(d, prefix=''):
             out = set()
@@ -1441,6 +1463,9 @@ def t10(browser, c, shots):
         c.contains('sw.js: CACHE_NAME', sw, CACHE_NAME)
         c.contains('sw.js: 상대경로 앱 셸', sw, "'./index.html'")
         c.contains('sw.js: 폰트 사전 캐시', sw, "'./fonts/PretendardVariable.woff2'")
+        c.contains('sw.js: 앱 접두사 캐시만 정리', sw, 'k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME')
+        c.contains('sw.js: 오프라인 안내 문서', sw, 'function offlineDocument()')
+        c.check('sw.js: 미캐시 문서에 index.html 무조건 폴백 없음', 'networkFirst(req, ' not in sw, None)
         readme = (SITE_DIR / 'README.md').read_text(encoding='utf-8')
         for kw in ['Cloudflare Pages', 'Workers & Pages', 'Connect to Git', 'Build command', 'pet-food-calc', '_headers', 'manifest.json', 'verify.py']:
             c.contains(f'README: {kw}', readme, kw)
@@ -2819,6 +2844,7 @@ def v41_sw_update(browser, c, shots):
     (root / 'sw.js').write_text(old_sw, encoding='utf-8')
     (root / 'app.js').write_text(old_app, encoding='utf-8')
     server = Server(root)
+    base = server.base
     ctx = browser.new_context(locale='ko-KR')
     page = ctx.new_page()
     errors, loads = [], []
@@ -2828,7 +2854,7 @@ def v41_sw_update(browser, c, shots):
     page.on('request', lambda r: docs.append(r.url) if r.is_navigation_request() else None)
     keys = 'async () => (await caches.keys()).sort()'
     try:
-        page.goto(server.base + '/', wait_until='load')
+        page.goto(base + '/', wait_until='load')
         wait_ready(page)
         page.evaluate('navigator.serviceWorker.ready.then(() => true)')
         page.wait_for_timeout(800)
@@ -2838,6 +2864,13 @@ def v41_sw_update(browser, c, shots):
         c.eq('구 버전 실행 중', page.evaluate('window.__OLD_BUILD === true'), True)
         c.eq('구 캐시만 있음', page.evaluate(keys), ['pet-food-calc-v4-breed'])
 
+        # 같은 origin(supanu-a.github.io)의 다른 앱 캐시 센티널: activate 가 지우면 안 된다
+        page.evaluate("""async () => {
+            const c = await caches.open('other-tool-sentinel-v1');
+            await c.put(new Request(location.origin + '/other-app/sentinel.txt'), new Response('sentinel', { status: 200 }));
+        }""")
+        c.check('타 앱 센티널 캐시 생성', 'other-tool-sentinel-v1' in page.evaluate(keys), page.evaluate(keys))
+
         (root / 'sw.js').write_text(new_sw, encoding='utf-8')
         (root / 'app.js').write_text(new_app, encoding='utf-8')
         docs.clear()
@@ -2845,7 +2878,8 @@ def v41_sw_update(browser, c, shots):
         page.wait_for_function('window.PetCalc && window.PetCalc.ready === true && window.__OLD_BUILD === undefined', timeout=15000)
         page.wait_for_timeout(1500)
         c.eq('새 버전이 바로 표시', page.evaluate('window.__OLD_BUILD === undefined'), True)
-        c.eq('구 캐시 삭제', page.evaluate(keys), [CACHE_NAME])
+        c.eq('구 캐시 삭제 · 타 앱 센티널 보존', page.evaluate(keys), sorted(['other-tool-sentinel-v1', CACHE_NAME]))
+        c.eq('타 앱 센티널 내용 보존', page.evaluate("async () => { const c = await caches.open('other-tool-sentinel-v1'); return (await c.keys()).length; }"), 1)
         c.eq('사용자 새로고침 1 + 자동 1', len(docs), 2)
 
         # 다음 갱신: 새 app.js 가 controllerchange 로 1회만 새로고침
@@ -2861,12 +2895,28 @@ def v41_sw_update(browser, c, shots):
         page.wait_for_timeout(3000)
         c.eq('같은 세션에서 반복 새로고침 없음', len(docs), 0)
 
-        # 오프라인: 문서는 캐시로 열린다
+        # 오프라인 문서 폴백: 문서별 캐시 → 앱 셸(/) → 미캐시 문서는 간결한 오프라인 안내(index.html 계산기 아님)
+        # 온라인에서 서브 문서 하나(/faq/)를 다녀와 문서 캐시에 담는다
+        page.goto(base + '/faq/', wait_until='load')
+        page.wait_for_timeout(400)
+        active_cache = page.evaluate("async () => (await caches.keys()).filter((k) => k.startsWith('pet-food-calc-'))[0]")
+        c.check('활성 pet-food-calc 캐시 1개', bool(active_cache), active_cache)
+        cached_paths = page.evaluate("async (n) => (await (await caches.open(n)).keys()).map((r) => new URL(r.url).pathname)", active_cache)
+        c.check('온라인에서 연 문서를 개별 캐시 /faq/', any(p in ('/faq/', '/faq/index.html') for p in cached_paths), cached_paths)
         server.close()
         server = None
-        page.reload()
+        page.reload(wait_until='load')  # /faq/ 오프라인 재방문 → 캐시된 같은 문서
+        c.eq('오프라인 문서별 캐시: FAQ 문서 그대로', page.locator('h1').first.inner_text().strip(), '자주 묻는 질문')
+        c.eq('오프라인 문서별 캐시: 계산기 아님', page.locator('#daily').count(), 0)
+        page.goto(base + '/', wait_until='load')
         wait_ready(page)
-        c.eq('오프라인에서도 열림', page.locator('#daily').count(), 1)
+        c.eq('오프라인에서도 열림 (앱 셸 /)', page.locator('#daily').count(), 1)
+        resp = page.goto(base + '/privacy', wait_until='load')
+        c.eq('미캐시 문서 오프라인 응답 503', resp.status if resp else None, 503)
+        notice = body_text(page)
+        c.contains('미캐시 문서: 간결한 오프라인 안내', notice, '오프라인 상태예요')
+        c.eq('미캐시 문서: 계산기 미제공', page.locator('#daily').count(), 0)
+        c.not_contains('미캐시 문서: 앱 셸 면책 문구 없음', notice, '비공식 독립 도구')
         c.eq('페이지 예외 0', errors, [])
     finally:
         ctx.close()

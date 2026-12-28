@@ -19,6 +19,7 @@
 | v5.3 | 2026-12-24 | 이 문서를 포함한 커밋 (기준 `93e60bc`) | 체중 칸 소수점 쉼표(4,5 → 4.5kg), 캐시 `v5-3`, 건강 문구 출처 점검 리포트 | 로직 5,933 체크 통과 · 브라우저 46그룹 미실행(환경에서 브라우저 내려받기 차단) |
 | v5.4 | 2026-12-27 | (이 커밋) | PC(≥1024px) 풀폭 2단 sticky 실시간 레이아웃: 468px 휴대폰 프레임 해체, 풀폭 sticky 상단 바(56px), 왼쪽 입력 / 오른쪽 `sticky` 결과 패널(476px, `top:68px`, `max-height:calc(100vh - 80px)`, 내부 스크롤), `layout.js`가 입력 변경마다 결과를 실시간 갱신(`PetCalc.desktopLive`·`restoreStep`). 모바일(<1024px) 2스텝 무변경. `CACHE_NAME = pet-food-calc-v5-4` | `python3 tests/verify.py` 46/46 그룹 PASS(1280×800·390×844) |
 | v5.5 | 2026-12-28 | 작업 브랜치 `audit/top10-2026-12-28` | 감사 TOP 10 패치: 내부 파일 302·/privacy canonical·og:image 전 페이지·대비 토큰·글꼴 캐시·SW 글꼴 reload→default | 미배포(작업 브랜치) |
+| v5.6 | 2026-12-28 | 작업 브랜치 `audit/top10-2026-12-28` | Dots 교차 검증 보완: SW `activate` 캐시 접두사(`pet-food-calc-`) 필터로 타 앱 캐시 보존·오프라인 문서 폴백 분리·개인정보처리방침(URL·Referer·민감정보 금지·품종/체중/질환 로컬 전용) 문구 정정 | 미배포(작업 브랜치) |
 
 ## v4에서 정한 것 (4인 팀 합의, 2026-12-23)
 - **역할 분담**: Dots=품종 데이터·AAHA 계수·테스트 12개, Gem=KO/EN/JA 라벨·논리 반론, 뮤지=UX 배치안·카피 확정안, Claude=구현·배포, 파누=조율·최종 검수.
@@ -107,3 +108,9 @@
 - `sw.js`: 프리캐시 설치 시 글꼴(`.woff2`)은 `cache: 'default'`(화면이 방금 받은 HTTP 캐시 재사용 — 첫 방문 이중 다운로드 방지), 나머지는 `reload` 유지. `CACHE_NAME = pet-food-calc-v5-5`.
 - 대비 4.5:1 미달 토큰 상향: `--moss #5c7a52 → #4a6840`(`.badge-soft` 배경 #e9e0cf 위 3.68→4.79), `--carrot-ink #fff8ee → #2b1a0a`(`.badge-carrot` 배경 #e8843c 위 2.55→6.21), `.mini-presets button.on` 색 `#b25a1e → #9c4b14`(4.06→5.18), `.feed-apply:disabled` 색 `#5c5f50 → #4d5044`(4.38→5.51).
 - `tests/verify.py`: `CACHE_NAME = pet-food-calc-v5-5`, sitemap 기대값(URL `privacy`·lastmod 2026-12-28) 갱신.
+
+## v5.6 변경 (2026-12-28 Dots 교차 검증 보완, 작업 브랜치 `audit/top10-2026-12-28` · 배포 전)
+- **`sw.js` activate 캐시 삭제 범위 제한**: `keys.filter(k => k !== CACHE_NAME)` → `keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)`(`CACHE_PREFIX = 'pet-food-calc-'`). 같은 origin(`supanu-a.github.io`)의 다른 앱 캐시를 지우지 않는다. `CACHE_NAME = pet-food-calc-v5-6`.
+- **`sw.js` 오프라인 문서 폴백 분리**: 페이지 이동은 네트워크 우선 → 오프라인이면 문서별 캐시(`cache.put(new Request(req.url), ...)`) → 앱 셸(`/`·`/index.html`)만 사전 캐시 `index.html` → 캐시에 없는 문서(`/privacy` 등)는 계산기를 돌려주지 않고 간결한 오프라인 안내(HTTP 503, 3개 언어) 반환.
+- **개인정보처리방침(KO/EN/JA) 정정**: `privacy.html`과 `i18n/*.json`의 `legal.privacyBody`·`footer.disclaimer2`, 서브페이지 7장 푸터, `faq/index.html`(본문·JSON-LD)에서 "입력값은 서버로 전송되지 않습니다" 같은 단정을 제거. 비교값(반려동물 종류·급여량·개봉일·유통기한·보관일·사료·간식 이름·용량·가격)은 주소(URL)에 담기며 새로고침·공유·호스팅 접속 로그·Referer로 전달될 수 있고, 이름 칸에 민감정보를 넣지 말 것, 품종·체중·생애주기·건강 상태(질환)는 브라우저 로컬 저장소에만 둔다는 내용으로 교체.
+- `tests/verify.py`: `CACHE_NAME = pet-food-calc-v5-6`, 타 앱 센티널 캐시 보존·오프라인 문서 폴백(문서별 캐시 `/faq/` · 미캐시 문서 503) 테스트 추가, 개인정보 문구(모달·정적 페이지·i18n 3개 언어) 검증 갱신.

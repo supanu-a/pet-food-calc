@@ -58,7 +58,7 @@
 | `icon-192.png` · `icon-512.png` · `icon-maskable-192.png` · `icon-maskable-512.png` · `apple-touch-icon.png` | 앱 아이콘 |
 | `health-guides.js` | 생애주기·건강 상태 가이드 데이터(문구 키, 근거 `sourceIds`) |
 | `care-ui.js` | 접이식 나이·건강 가이드와 체크리스트 렌더링(체크 상태 저장 안 함) |
-| `sw.js` | 서비스 워커 — `pet-food-calc-v5-5` 캐시에 앱 셸·i18n·폰트·아이콘 사전 캐시, 페이지 이동은 네트워크 우선 |
+| `sw.js` | 서비스 워커 — `pet-food-calc-v5-6` 캐시에 앱 셸·i18n·폰트·아이콘 사전 캐시, 페이지 이동은 네트워크 우선(오프라인 문서별 캐시→앱 셸→오프라인 안내). `activate`는 `pet-food-calc-` 접두사 캐시만 정리 |
 | `robots.txt` · `sitemap.xml` | 검색 로봇 안내, 대표 주소 8건(본체 + 서브페이지 7) |
 | `dog/` · `cat/` · `per-gram/` · `opened/` · `breeds/` · `storage/` · `faq/` | SEO 서브페이지 7장(`index.html` — 자체 완결형, 인라인 CSS·JSON-LD). 2026-12-24 Phase 1, canonical은 각자 주소 |
 | `google958add09e59c6094.html` · `google958add09e59c6094.txt` | Google Search Console HTML 파일 소유권 인증(53B). `.txt`는 Cloudflare Pages 200 프록시용 사본 |
@@ -109,7 +109,7 @@ python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
 | ⑦ | 프리셋 | 강아지/고양이 칩(45/60일), 건사료·간식·습식 캔 4종, 하루 200g 프리셋 → A 역전(₩78 차) |
 | ⑧ | 공유/복원 | 커스텀 조건 → 링크 복사→클립보드→새 컨텍스트 복원(Step 1), 잘못된 파라미터 → 기본값, EN+imperial URL 복원 |
 | ⑨ | 문구·법적 고지 | 내부/AI 티 문구 없음, 면책 2줄·모달 3탭, EN/JA 번역, 외부 요청 0, i18n 키 무결성 |
-| ⑩ | PWA·배포 준비 | SW 등록·캐시 `pet-food-calc-v5-5` 사전 캐시(폰트 포함), manifest, 아이콘 5종, `_headers`, README |
+| ⑩ | PWA·배포 준비 | SW 등록·캐시 `pet-food-calc-v5-6` 사전 캐시(폰트 포함), manifest, 아이콘 5종, `_headers`, README |
 | ⑪ | 레이아웃 | 모바일 390×844·데스크톱 1280×800의 Step 1·Step 2 가로/세로 넘침 0, `₩` 글리프 정상, 스크린샷 4장 |
 | ⑫ | 경계값 | 동률, 0원 제품, 카드별 계산 불가, 거대 수치, 초대량 급여 → A 승, 개봉일 변경, `?today=2027-02-28` |
 | ⑬ | 2스텝 전환 | 확인 → Step 2 → `← 다시 입력` → Step 1(값 유지), Enter 제출, 접이식 열기/닫기, `localStorage` 입력값 복원 |
@@ -165,7 +165,7 @@ python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
 
 - `manifest.json`: `name: 사료·간식 계산기`, `start_url: "./"`, `scope: "./"`, `display: standalone`, `theme_color: #2E4A2E`, `background_color: #FAF6EC`.
 - 아이콘: `icon-192.png` · `icon-512.png`(any), `icon-maskable-192.png` · `icon-maskable-512.png`(maskable), `apple-touch-icon.png`(180×180).
-- `sw.js`: 설치 시 앱 셸·`i18n/*.json`·`fonts/*.woff2`·`manifest.json`·아이콘을 `pet-food-calc-v5-5` 캐시에 사전 저장. 페이지 이동은 네트워크 우선(오프라인 시 캐시된 `index.html`), 정적 파일은 캐시 우선. 앱 셸을 바꾸면 `CACHE_NAME`을 올려 주세요.
+- `sw.js`: 설치 시 앱 셸·`i18n/*.json`·`fonts/*.woff2`·`manifest.json`·아이콘을 `pet-food-calc-v5-6` 캐시에 사전 저장. 페이지 이동은 네트워크 우선이고 오프라인이면 문서별 캐시 → 앱 셸(`/`) → 캐시에 없는 문서(`/privacy` 등)에는 `index.html` 계산기를 대신 보여 주지 않고 간결한 오프라인 안내(HTTP 503)를 돌려줍니다. 정적 파일은 캐시 우선. `activate`는 `pet-food-calc-` 접두사 캐시만 지워 같은 origin(다른 계산기) 캐시를 보존합니다. 앱 셸을 바꾸면 `CACHE_NAME`을 올려 주세요.
 
 ## Cloudflare Pages 무료 배포 — 3줄 가이드
 
@@ -181,5 +181,5 @@ python3 work/pet-food-calc/tests/verify.py            # /workspace 기준
 - 보관 일수 기본값(건사료 45일/60일, 간식 30일, 습식 캔 3일)은 일반적인 권장치이며 제조사 표시를 우선합니다.
 - 개봉 후 보관 기한을 포장 전체(또는 박스 전체)에 동일하게 적용하는 단순 모델입니다.
 - 언어별 기본 가격 프리셋: KO KRW(89,000 / 32,000) · EN USD(64 / 23) · JA JPY(9,800 / 3,500). 언어를 바꾸면 프리셋 기본값은 새 언어의 현지 가격으로 바뀌고, 직접 입력한 가격은 참고 환율(1 USD = 1,380 KRW, 1 JPY = 9.3 KRW)로 환산·반올림합니다.
-- 입력값은 브라우저 안에서만 계산되며 서버로 전송되지 않습니다. 언어·단위 설정과 마지막 입력값만 `localStorage`에 저장합니다.
+- 계산은 브라우저 안에서만 하고 입력값을 따로 저장하는 서버는 없습니다. 다만 비교값(반려동물 종류·하루 급여량·개봉일·유통기한·보관일·사료·간식 이름·용량·가격)은 주소(URL)에 담기며 새로고침·공유·호스팅 접속 로그·Referer로 전달될 수 있습니다. 사료·간식 이름에는 민감정보를 입력하지 마세요. 품종·체중·생애주기·건강 상태(질환)는 주소에 넣지 않고 `localStorage`에만 저장합니다.
 - 문의 링크는 `https://github.com/supanu-a/pet-food-calc/issues`를 가리킵니다.

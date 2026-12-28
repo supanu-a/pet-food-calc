@@ -120,7 +120,7 @@
   },
   "footer": {
     "disclaimer1": "For reference only. Storage life and feeding amounts should follow the product label and your vet's guidance.",
-    "disclaimer2": "Unofficial independent tool · nothing you enter is sent to a server.",
+    "disclaimer2": "Unofficial independent tool · calculations run in your browser; comparison values appear in the URL.",
     "privacy": "Privacy Policy",
     "terms": "Terms of Use",
     "contact": "Contact",
@@ -129,7 +129,7 @@
   "legal": {
     "close": "Close",
     "privacyTitle": "Privacy Policy",
-    "privacyBody": "This tool has no sign-up or login, and does not send or store the amounts, prices, or dates you enter on any server. All calculations happen inside your browser.\nYour browser's local storage (localStorage) remembers your language, unit, and last inputs; these values are never sent to a server.\nIf ads (such as Google AdSense) are shown in the future, third-party ad providers may use cookies. You can block or delete cookies in your browser settings.",
+    "privacyBody": "This tool has no sign-up or login. Calculations happen inside your browser, and there is no server that stores what you enter.\nHowever, comparison values (pet type, daily feeding amount, open date, expiry date, keep days, food/treat names, sizes and prices) are written into the page address (URL). That address may be passed on when you reload, share a link, or through hosting access logs and Referer. Do not enter sensitive information such as names or contact details in the food/treat name fields.\nBreed, weight, life stage, health state (conditions), language, unit and your last inputs are kept in your browser's local storage (localStorage) only and are not put in the address.\nIf ads (such as Google AdSense) are shown in the future, third-party ad providers may use cookies. You can block or delete cookies in your browser settings.",
     "termsTitle": "Terms of Use",
     "termsBody": "This tool is a reference service that estimates unit prices and days to finish for pet food and treats. It does not guarantee that results are accurate or complete.\nActual feeding amounts and storage life should be judged by the product packaging and your veterinarian's guidance. The operator is not liable for any loss arising from use of this tool.\nThe service may change or be discontinued without notice.",
     "contactTitle": "Contact",
