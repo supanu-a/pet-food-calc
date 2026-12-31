@@ -47,3 +47,38 @@
 
   waitReady();
 })();
+
+/* 결과 카드에 봉지 막대를 그린다: 길이 = 봉지 용량, 녹색 = 기한 안에 먹는 양, 주황 빗금 = 남는 양.
+   계산하지 않고 PetCalc.compute()가 준 값의 비율만 쓴다. */
+(function () {
+  'use strict';
+  function part(cls, ratio) {
+    var i = document.createElement('i');
+    i.className = cls;
+    i.style.width = ratio * 100 + '%';
+    return i;
+  }
+
+  function draw() {
+    if (!window.PetCalc || !window.PetCalc.ready) return;
+    var cards = window.PetCalc.compute().cards;
+    var ok = cards.a.valid && cards.b.valid;
+    var max = ok ? Math.max(cards.a.effectiveG + cards.a.leftoverG, cards.b.effectiveG + cards.b.leftoverG) : 0;
+    ['a', 'b'].forEach(function (key) {
+      var card = document.getElementById('card' + key.toUpperCase());
+      var bag = card.querySelector('.bag');
+      if (!bag) {
+        bag = document.createElement('div');
+        bag.className = 'bag';
+        bag.setAttribute('aria-hidden', 'true');
+        card.appendChild(bag);
+      }
+      bag.hidden = !(max > 0);
+      if (bag.hidden) return;
+      bag.replaceChildren(part('eaten', cards[key].effectiveG / max));
+      if (cards[key].leftoverG > 0) bag.appendChild(part('left', cards[key].leftoverG / max));
+    });
+  }
+
+  new MutationObserver(draw).observe(document.querySelector('.detail-cards'), { childList: true, characterData: true, subtree: true });
+})();

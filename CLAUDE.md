@@ -7,7 +7,7 @@
 
 ## 배포 순서
 1. 변경 → 로컬 확인: `python3 -m http.server 8000` → `http://127.0.0.1:8000/`
-2. 앱 셸이나 `i18n/*.json`을 바꿨으면 `sw.js`의 `CACHE_NAME`을 올린다(현재 `pet-food-calc-v5-6`). `activate`의 캐시 삭제는 `pet-food-calc-` 접두사만 — 같은 origin의 다른 앱 캐시를 지우지 않는다. 페이지 이동 폴백은 문서별 캐시 → 앱 셸(`/`) → 미캐시 문서에는 오프라인 안내(503)다.
+2. 앱 셸이나 `i18n/*.json`을 바꿨으면 `sw.js`의 `CACHE_NAME`을 올린다(현재 `pet-food-calc-v5-7`). `activate`의 캐시 삭제는 `pet-food-calc-` 접두사만 — 같은 origin의 다른 앱 캐시를 지우지 않는다. 페이지 이동 폴백은 문서별 캐시 → 앱 셸(`/`) → 미캐시 문서에는 오프라인 안내(503)다.
 3. KO/EN/JA 세 사전(`i18n/*.json`)은 같은 키 구조 유지.
 4. `docs/decisions.md` 버전 이력 한 줄 추가 → 커밋 → `bash ops/deploy.sh` (verify 통과 → `main` push → 같은 커밋을 `gh-pages`에 push)
 5. 1~2분 뒤 `bash ops/verify_live.sh`

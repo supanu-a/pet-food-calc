@@ -20,6 +20,7 @@
 | v5.4 | 2026-12-27 | (이 커밋) | PC(≥1024px) 풀폭 2단 sticky 실시간 레이아웃: 468px 휴대폰 프레임 해체, 풀폭 sticky 상단 바(56px), 왼쪽 입력 / 오른쪽 `sticky` 결과 패널(476px, `top:68px`, `max-height:calc(100vh - 80px)`, 내부 스크롤), `layout.js`가 입력 변경마다 결과를 실시간 갱신(`PetCalc.desktopLive`·`restoreStep`). 모바일(<1024px) 2스텝 무변경. `CACHE_NAME = pet-food-calc-v5-4` | `python3 tests/verify.py` 46/46 그룹 PASS(1280×800·390×844) |
 | v5.5 | 2026-12-28 | 작업 브랜치 `audit/top10-2026-12-28` | 감사 TOP 10 패치: 내부 파일 302·/privacy canonical·og:image 전 페이지·대비 토큰·글꼴 캐시·SW 글꼴 reload→default | 미배포(작업 브랜치) |
 | v5.6 | 2026-12-28 | 작업 브랜치 `audit/top10-2026-12-28` | Dots 교차 검증 보완: SW `activate` 캐시 접두사(`pet-food-calc-`) 필터로 타 앱 캐시 보존·오프라인 문서 폴백 분리·개인정보처리방침(URL·Referer·민감정보 금지·품종/체중/질환 로컬 전용) 문구 정정 | 미배포(작업 브랜치) |
+| v5.7 | 2026-12-31 | 작업 브랜치 `impeccable/design-pass`(배포 전) | 디자인 정리(Impeccable critique→layout→bolder→polish): 결과를 케일 면으로, 봉지 막대(길이 = 용량, 주황 빗금 = 남는 양, `layout.js`가 `PetCalc.compute()` 값의 비율만 사용), 입력 카드 안 상자 제거, PC에서만 H1 표시(휴대폰은 sr-only 유지), 글자 12px 이상·보조 글자 대비 상향, 가이드 7장 본문 중심. 계산·건강 문구·메타 무변경. 캐시 `pet-food-calc-v5-7` | 로직 5,933 체크 · 브라우저 46/46 · 배포 전 점검 통과 40·실패 0·건너뜀 1 |
 
 ## v4에서 정한 것 (4인 팀 합의, 2026-12-23)
 - **역할 분담**: Dots=품종 데이터·AAHA 계수·테스트 12개, Gem=KO/EN/JA 라벨·논리 반론, 뮤지=UX 배치안·카피 확정안, Claude=구현·배포, 파누=조율·최종 검수.

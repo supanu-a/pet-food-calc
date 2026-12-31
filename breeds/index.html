@@ -116,6 +116,35 @@
       .app-frame { max-width: 720px; margin: 24px auto; min-height: 0; border-radius: 24px; box-shadow: 0 18px 44px rgba(46, 74, 46, 0.16); padding: 30px 34px 32px; }
       h1 { font-size: 30px; }
     }
+    /* 읽는 글은 바탕 위에, 결론만 케일 면에 */
+    :root { --moss-soft: #4f6c44; }
+    h1 { font-size: 32px; line-height: 1.18; letter-spacing: -0.04em; text-wrap: balance; margin: 14px 0 18px; }
+    h2 { font-size: 22px; letter-spacing: -0.025em; text-wrap: balance; margin: 46px 0 14px; }
+    h3 { font-size: 16.5px; }
+    p, .steps, .qa p { font-size: 16px; line-height: 1.7; }
+    .lede { background: var(--kale); color: var(--frame); border: 0; font-size: 18px; font-weight: 500; line-height: 1.6; padding: 22px; margin: 0 0 24px; }
+    .card { background: none; border: 0; border-radius: 0; padding: 0; margin: 14px 0 20px; }
+    .small, .disclaimer, .disclaimer p, .crumbs, .en, .link-btn, .back-link { font-size: 13px; }
+    .link-btn { color: var(--moss); }
+    table { font-size: 14px; }
+    th, td { padding: 11px 12px; overflow-wrap: break-word; }
+    @media (max-width: 719px) { table { font-size: 13px; letter-spacing: -0.01em; } th, td { padding: 10px 6px; } }
+    .qa { background: none; border: 0; border-top: 1px solid #c9bca3; border-radius: 0; padding: 18px 0; margin: 0; }
+    .cta { min-height: 56px; margin: 28px 0 4px; border-radius: 999px; font-size: 17px; }
+    .app-head { height: 44px; }
+    .brand, .back-link, .related a, .crumbs a { min-height: 44px; }
+    .brand, .crumbs a { display: inline-flex; align-items: center; }
+    .related { margin-top: 20px; }
+    .related a { font-size: 14px; }
+    .crumbs { margin: 0; }
+    @media (min-width: 720px) {
+      body { background: var(--frame); }
+      .app-frame { max-width: 780px; margin: 0 auto; border-radius: 0; box-shadow: none; }
+      h1 { font-size: 46px; margin: 24px 0; }
+      h2 { font-size: 27px; margin-top: 64px; }
+      .lede { font-size: 20px; padding: 28px 30px; }
+      .card p, .steps, .qa p { max-width: 68ch; }
+    }
   </style>
   <script type="application/ld+json">
 {
