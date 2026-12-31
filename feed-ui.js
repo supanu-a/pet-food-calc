@@ -13,6 +13,16 @@
   const SPLIT_SEX = ['poodle-standard', 'cardigan-welsh-corgi'];
   const blank = () => ({ breed: 'unknown', sex: 'unknown', weight: null, status: null, age: null, target: null, food: null, foodUnit: 'kg', treats: null, restricted: false, lifeStage: 'unknown', health: 'none' });
 
+  // Dots 경계값 수정 (2026-12-31): 지수표기(1e3)·문자 혼입·음수·잘못된 쉼표·자릿수 초과는
+  // 숫자로 바꾸지 않고 오류로 표시해 재입력을 요청한다.
+  let fieldErrors = {};
+  const FEED_FIELDS = { feedWeight: 'weight', feedTarget: 'target', feedFood: 'food', feedTreats: 'treats' };
+  function fieldErrText() {
+    const id = Object.keys(fieldErrors)[0];
+    if (!id) return '';
+    return api.t('inputErr.' + fieldErrors[id], { field: t(FEED_FIELDS[id]) });
+  }
+
   const profiles = { dog: blank(), cat: blank() };
   let applied = null; // { pet, grams }
   let stale = null; // 자동 적용이 풀렸지만 입력칸에 그대로 남은 값 { pet, grams }
@@ -148,9 +158,22 @@
   }
 
   function renderResult() {
-    const r = estimate();
     const big = $('feedBig');
     const basis = $('feedBasis');
+    const reason = $('feedReason');
+    const button = $('feedApply');
+    const errMsg = fieldErrText();
+    if (errMsg) {
+      big.textContent = '—';
+      basis.textContent = '';
+      $('feedResultLabel').textContent = t('perDay');
+      reason.textContent = errMsg;
+      reason.hidden = false;
+      button.disabled = true;
+      button.textContent = t('apply');
+      return;
+    }
+    const r = estimate();
     if (r.mer) {
       const kcal = span(r.mer, (v) => num(v, 0)) + 'kcal';
       big.textContent = '';
@@ -170,10 +193,8 @@
       basis.textContent = '';
     }
     $('feedResultLabel').textContent = t(r.grams || !r.mer ? 'perDay' : 'perDayEnergy');
-    const reason = $('feedReason');
     reason.textContent = r.reason ? t('reason.' + r.reason) : '';
     reason.hidden = !r.reason;
-    const button = $('feedApply');
     button.disabled = !!r.reason;
     button.textContent = r.reason ? t('apply') : t('applyValue', { g: gramText(r.applyG) });
   }
@@ -238,12 +259,26 @@
     });
     [['feedWeight', 'weight'], ['feedTarget', 'target']].forEach(([id, key]) => {
       $(id).addEventListener('input', (e) => {
-        const v = readWeight(e.target);
-        change({ [key]: v === null || !Number.isFinite(v) ? v : v * unitKg() });
+        const raw = window.Nutrition.weightInputText(e.target.value.trim());
+        const res = api.parseStrict(raw, { maxIntDigits: 3, min: 0 });
+        if (!res.ok) { fieldErrors[id] = res.code; change({ [key]: NaN }); return; }
+        delete fieldErrors[id];
+        const v = res.empty ? null : res.value;
+        change({ [key]: v === null ? null : v * unitKg() });
       });
     });
-    $('feedFood').addEventListener('input', (e) => change({ food: read(e.target) }));
-    $('feedTreats').addEventListener('input', (e) => change({ treats: read(e.target) }));
+    $('feedFood').addEventListener('input', (e) => {
+      const res = api.parseStrict(e.target.value, { maxIntDigits: 6, min: 0 });
+      if (!res.ok) { fieldErrors.feedFood = res.code; change({ food: NaN }); return; }
+      delete fieldErrors.feedFood;
+      change({ food: res.empty ? null : res.value });
+    });
+    $('feedTreats').addEventListener('input', (e) => {
+      const res = api.parseStrict(e.target.value, { maxIntDigits: 5, min: 0 });
+      if (!res.ok) { fieldErrors.feedTreats = res.code; change({ treats: NaN }); return; }
+      delete fieldErrors.feedTreats;
+      change({ treats: res.empty ? null : res.value });
+    });
     $('feedFoodUnit').addEventListener('change', (e) => change({ foodUnit: e.target.value }));
     $('feedRestricted').addEventListener('change', (e) => change({ restricted: e.target.checked }));
     $('feedApply').addEventListener('click', () => {

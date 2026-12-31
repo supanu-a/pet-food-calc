@@ -149,6 +149,58 @@
     return Number.isFinite(n) ? n : NaN;
   }
 
+  // Dots 경계값 수정 (2026-12-31): 입력칸 문자열은 허용 형식만 숫자로 읽는다.
+  // 지수표기(1e3)·문자 혼입·음수·잘못된 쉼표·자릿수 초과를 문자를 지워 다른 수로 바꾸지 않고
+  // 오류로 표시한 뒤 재입력을 요청한다.
+  const RE_STRICT_DEC = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
+  const RE_STRICT_INT = /^(?:\d{1,3}(?:,\d{3})+|\d+)$/;
+  const inputErrors = {};
+  function parseStrict(raw, opts) {
+    opts = opts || {};
+    const s = String(raw == null ? '' : raw).trim();
+    if (s === '') return { ok: true, empty: true, value: null };
+    if (s.charAt(0) === '-') return { ok: false, code: 'negative' };
+    if (s.charAt(0) === '+') return { ok: false, code: 'format' };
+    if (opts.integer ? !RE_STRICT_INT.test(s) : !RE_STRICT_DEC.test(s)) {
+      if (opts.integer && RE_STRICT_DEC.test(s)) return { ok: false, code: 'int' };
+      return { ok: false, code: 'format' };
+    }
+    const plain = s.replace(/,/g, '');
+    const intLen = plain.split('.')[0].replace(/^0+(?=\d)/, '').length;
+    if (intLen > (opts.maxIntDigits || 6)) return { ok: false, code: 'long' };
+    const n = Number(plain);
+    if (!Number.isFinite(n)) return { ok: false, code: 'range' };
+    if (opts.integer && Math.floor(n) !== n) return { ok: false, code: 'int' };
+    if (opts.min != null && n < opts.min) return { ok: false, code: 'negative' };
+    return { ok: true, empty: false, value: n };
+  }
+  function fieldLabel(key) {
+    if (key === 'daily') return getT('daily.label');
+    if (key === 'keep') return getT('keep.short');
+    if (key === 'aValue' || key === 'aPrice') return 'A ' + getT(key === 'aPrice' ? 'card.price' : 'card.capacity');
+    if (key === 'bValue' || key === 'bPrice') return 'B ' + getT(key === 'bPrice' ? 'card.price' : 'card.capacity');
+    return '';
+  }
+  function errText(code, key) {
+    return getT('inputErr.' + code, { field: fieldLabel(key) });
+  }
+  function clearAllInputErrors() { Object.keys(inputErrors).forEach((k) => delete inputErrors[k]); }
+  function hasCompareErrors() {
+    return ['daily', 'keep', 'aValue', 'bValue', 'aPrice', 'bPrice'].some((k) => !!inputErrors[k]);
+  }
+  function renderInputErrors() {
+    const box = $('#inputError');
+    if (!box) return;
+    const keys = ['daily', 'keep', 'aValue', 'bValue', 'aPrice', 'bPrice'];
+    ['daily', 'keepDays', 'aValue', 'aPrice', 'bValue', 'bPrice'].forEach((id) => { const el = document.getElementById(id); if (el) el.removeAttribute('aria-invalid'); });
+    const bad = keys.filter((k) => !!inputErrors[k]);
+    if (!bad.length) { box.hidden = true; box.textContent = ''; return; }
+    box.textContent = bad.map((k) => errText(inputErrors[k], k)).join(' · ');
+    box.hidden = false;
+    const elMap = { daily: 'daily', keep: 'keepDays', aValue: 'aValue', aPrice: 'aPrice', bValue: 'bValue', bPrice: 'bPrice' };
+    bad.forEach((k) => { const el = document.getElementById(elMap[k]); if (el) el.setAttribute('aria-invalid', 'true'); });
+  }
+
   function parseYMD(s) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
     if (!m) return null;
@@ -293,9 +345,9 @@
   function compute() {
     const errors = [];
     const dailyOk = Number.isFinite(state.daily) && state.daily > 0;
-    if (!dailyOk) errors.push('daily');
+    if (!dailyOk) errors.push(inputErrors.daily ? 'dailyFormat' : 'daily');
     const keepOk = Number.isFinite(state.keep) && state.keep >= 1;
-    if (!keepOk) errors.push('keep');
+    if (!keepOk) errors.push(inputErrors.keep ? 'keepFormat' : 'keep');
     const openMs = parseYMD(state.open);
     if (openMs === null) errors.push('open');
     let expiryDays = Infinity;
@@ -320,14 +372,18 @@
     if (!baseValid) {
       const map = {
         daily: 'verdict.reasonDaily',
+        dailyFormat: 'verdict.reasonDailyFormat',
         keep: 'verdict.reasonKeep',
+        keepFormat: 'verdict.reasonKeepFormat',
         open: 'verdict.reasonOpen',
         expiry: 'verdict.reasonExpiry',
       };
       verdict = { kind: 'invalid', reasonKey: map[errors[0]] || null, reasonVars: null };
     } else if (!cardA.valid || !cardB.valid) {
       const letter = !cardA.valid ? 'A' : 'B';
-      verdict = { kind: 'invalid', reasonKey: 'verdict.reasonCard', reasonVars: { letter } };
+      const pre = letter === 'A' ? 'a' : 'b';
+      const hasFmt = !!inputErrors[pre + 'Value'] || !!inputErrors[pre + 'Price'];
+      verdict = { kind: 'invalid', reasonKey: hasFmt ? 'verdict.reasonCardFormat' : 'verdict.reasonCard', reasonVars: { letter } };
     } else {
       const diff = Math.abs(cardA.truePer100 - cardB.truePer100);
       if (!(diff >= 0.005)) {
@@ -599,6 +655,7 @@
     renderResultCard('b', res.cards.b, res);
     renderVerdict(res);
     renderChips();
+    renderInputErrors();
     autosizeTrow();
     if (window.FeedUI) {
       window.FeedUI.render({
@@ -675,6 +732,7 @@
   }
 
   function restoreInputs() {
+    clearAllInputErrors();
     let raw = null;
     try { raw = localStorage.getItem(STORAGE_INPUTS); } catch (e) { raw = null; }
     if (!raw) return false;
@@ -860,6 +918,7 @@
     const p = PRESETS[key];
     if (!p) return;
     if (window.FeedUI) window.FeedUI.release();
+    clearAllInputErrors();
     state.preset = key;
     state.pet = p.pet;
     state.keep = p.keep;
@@ -878,6 +937,7 @@
 
   function selectPet(pet) {
     if (pet !== 'dog' && pet !== 'cat') return;
+    clearAllInputErrors();
     state.pet = pet;
     state.keep = pet === 'dog' ? 45 : 60;
     const activePreset = state.preset ? PRESETS[state.preset] : null;
@@ -893,6 +953,7 @@
     if (sys !== 'metric' && sys !== 'imperial') return;
     if (state.unitSystem === sys) return;
     state.unitSystem = sys;
+    delete inputErrors.aValue; delete inputErrors.bValue;
     for (const key of ['a', 'b']) {
       const card = state[key];
       card.unit = bestUnit(card.grams, sys);
@@ -931,6 +992,7 @@
   }
 
   function applyQueryState(qs) {
+    clearAllInputErrors();
     let touched = false;
     const u = qs.get('u');
     if (u === 'metric' || u === 'imperial') { state.unitSystem = u; touched = true; }
@@ -1033,6 +1095,7 @@
     document.querySelectorAll('#dailyPresets button').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (window.FeedUI) window.FeedUI.release();
+        clearAllInputErrors();
         state.daily = Number(btn.dataset.daily);
         state.preset = null;
         els.daily.value = numToInput(state.daily);
@@ -1051,6 +1114,7 @@
         const unit = btn.dataset.unit;
         const card = state[key];
         if (!card || card.unit === unit) return;
+        delete inputErrors[key + 'Value'];
         card.unit = unit;
         (key === 'a' ? els.av : els.bv).value = capacityInputValue(card);
         render();
@@ -1059,6 +1123,14 @@
 
     els.amountForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (hasCompareErrors()) {
+        render();
+        const first = ['daily', 'keep', 'aValue', 'aPrice', 'bValue', 'bPrice'].find((k) => !!inputErrors[k]);
+        const elMap = { daily: 'daily', keep: 'keepDays', aValue: 'aValue', aPrice: 'aPrice', bValue: 'bValue', bPrice: 'bPrice' };
+        const inp = first ? document.getElementById(elMap[first]) : null;
+        if (inp) { try { inp.focus({ preventScroll: true }); inp.scrollIntoView({ block: 'center' }); } catch (err) { /* ignore */ } }
+        return;
+      }
       setStep('result');
     });
     els.backBtn.addEventListener('click', () => {
@@ -1077,13 +1149,17 @@
 
     els.daily.addEventListener('input', () => {
       if (window.FeedUI) window.FeedUI.release();
-      state.daily = parseNumber(els.daily.value);
+      const res = parseStrict(els.daily.value, { maxIntDigits: 5, min: 0 });
+      if (!res.ok) { inputErrors.daily = res.code; state.daily = NaN; }
+      else { delete inputErrors.daily; state.daily = res.empty ? NaN : res.value; }
       state.preset = null;
       autosizeOne(els.daily);
       render();
     });
     els.keep.addEventListener('input', () => {
-      state.keep = parseNumber(els.keep.value);
+      const res = parseStrict(els.keep.value, { integer: true, maxIntDigits: 4 });
+      if (!res.ok) { inputErrors.keep = res.code; state.keep = NaN; }
+      else { delete inputErrors.keep; state.keep = res.empty ? NaN : res.value; }
       state.preset = null;
       autosizeOne(els.keep);
       render();
@@ -1105,29 +1181,35 @@
       render();
     });
     els.av.addEventListener('input', () => {
-      const v = parseNumber(els.av.value);
-      state.a.grams = Number.isFinite(v) ? v * GRAM[state.a.unit] : NaN;
+      const res = parseStrict(els.av.value, { maxIntDigits: 6, min: 0 });
+      if (!res.ok) { inputErrors.aValue = res.code; state.a.grams = NaN; }
+      else { delete inputErrors.aValue; state.a.grams = res.empty ? NaN : res.value * GRAM[state.a.unit]; }
       state.preset = null;
       render();
     });
     els.bv.addEventListener('input', () => {
-      const v = parseNumber(els.bv.value);
-      state.b.grams = Number.isFinite(v) ? v * GRAM[state.b.unit] : NaN;
+      const res = parseStrict(els.bv.value, { maxIntDigits: 6, min: 0 });
+      if (!res.ok) { inputErrors.bValue = res.code; state.b.grams = NaN; }
+      else { delete inputErrors.bValue; state.b.grams = res.empty ? NaN : res.value * GRAM[state.b.unit]; }
       state.preset = null;
       render();
     });
     els.ap.addEventListener('input', () => {
-      state.a.price = parseNumber(els.ap.value);
+      const res = parseStrict(els.ap.value, { maxIntDigits: 9, min: 0 });
+      if (!res.ok) { inputErrors.aPrice = res.code; state.a.price = NaN; }
+      else { delete inputErrors.aPrice; state.a.price = res.empty ? NaN : res.value; }
       state.preset = null;
       render();
     });
     els.bp.addEventListener('input', () => {
-      state.b.price = parseNumber(els.bp.value);
+      const res = parseStrict(els.bp.value, { maxIntDigits: 9, min: 0 });
+      if (!res.ok) { inputErrors.bPrice = res.code; state.b.price = NaN; }
+      else { delete inputErrors.bPrice; state.b.price = res.empty ? NaN : res.value; }
       state.preset = null;
       render();
     });
-    els.ap.addEventListener('blur', () => { els.ap.value = fmtPriceInput(state.a.price); });
-    els.bp.addEventListener('blur', () => { els.bp.value = fmtPriceInput(state.b.price); });
+    els.ap.addEventListener('blur', () => { if (!inputErrors.aPrice) els.ap.value = fmtPriceInput(state.a.price); });
+    els.bp.addEventListener('blur', () => { if (!inputErrors.bPrice) els.bp.value = fmtPriceInput(state.b.price); });
 
     els.copyBtn.addEventListener('click', copyLink);
 
@@ -1212,8 +1294,10 @@
       window.FeedUI.init({
         t: getT,
         parseNumber,
+        parseStrict,
         onChange: () => render(),
         applyDaily: (grams) => {
+          delete inputErrors.daily;
           state.daily = grams;
           state.preset = null;
           els.daily.value = numToInput(grams);

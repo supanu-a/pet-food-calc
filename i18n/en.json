@@ -116,7 +116,10 @@
     "reasonKeep": "Days to finish is 0",
     "reasonOpen": "Open date is missing",
     "reasonExpiry": "Expiry date is not after the open date",
-    "reasonCard": "Check the {letter} product inputs"
+    "reasonCard": "Check the {letter} product inputs",
+    "reasonDailyFormat": "Daily amount must be numbers only. Please re-enter (e.g. 150)",
+    "reasonKeepFormat": "Shelf-life days must be a whole number. Please re-enter (e.g. 45)",
+    "reasonCardFormat": "Package {letter}: capacity/price is not a valid number. Please re-enter"
   },
   "footer": {
     "disclaimer1": "For reference only. Storage life and feeding amounts should follow the product label and your vet's guidance.",
@@ -360,5 +363,12 @@
     },
     "stageHint": "Dogs are senior in the last 25% of expected lifespan; cats are kittens under 1 and senior over 10 (ask your vet about your pet).",
     "dmNote": "If phosphorus or other values aren’t on the label, ask the maker. Don’t compare wet and dry percentages directly; use dry matter (DM)."
+  },
+  "inputErr": {
+    "format": "{field}: numbers only. Please re-enter",
+    "negative": "{field}: negative numbers are not allowed. Enter 0 or more",
+    "int": "{field}: whole numbers only",
+    "long": "{field}: too many digits",
+    "range": "{field}: number out of range"
   }
 }
